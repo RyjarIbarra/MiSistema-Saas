@@ -73,7 +73,6 @@ public class ProductoController {
 
     @PostMapping("/precioVenta")
     public ResponseEntity<DefaultResponse<VentaPrecioProductoDto>> precioVenta(@RequestBody VentaPrecioProductoRequestDto request) {
-        System.out.println(request);
         return productoService.precioVenta(request);
     }
 

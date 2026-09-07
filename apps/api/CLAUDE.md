@@ -69,3 +69,9 @@ con `dsManager.getDataSource()`.
   RUC vivía como método privado en `DocumentoImpl` e insertaba en `public.cliente`.
   Se movió a `ClienteImpl.resolverClienteId(Connection, ruc, nombre)` y `DocumentoImpl`
   lo consume por inyección de `ClienteService`, respetando la regla 1.
+
+- **Alta de proveedor desde compras:** mismo patrón. `ProveedorImpl.resolverProveedorId(
+  Connection, ruc, razon)` busca por RUC (ignora el DV con `split_part(prvruc,'-',1)`) y crea
+  el proveedor con datos mínimos si no existe; `CompraImpl` lo consume por inyección de
+  `ProveedorService` (método `resolverProveedor`, llamado en insert y update). Además
+  `ProveedorService.buscarPorRuc` alimenta el autocompletado del front.

@@ -1,6 +1,7 @@
 package com.MiSistema.Controllers;
 
 import com.MiSistema.Modelos.Documento;
+import com.MiSistema.ModelsDto.Documento.CuotaPendienteDto;
 import com.MiSistema.ModelsDto.Documento.DocumentoListDto;
 import com.MiSistema.ModelsDto.DefaultResponse;
 import com.MiSistema.ModelsDto.Filter.DefaultFilter;
@@ -37,6 +38,12 @@ public class DocumentoController {
             @RequestParam(name = "id", defaultValue = "0") long id,
             @RequestParam(name = "motivo", defaultValue = "") String motivo) {
         return documentoService.anular(id, motivo);
+    }
+
+    @GetMapping("/cuotasPendientes")
+    public ResponseEntity<DefaultResponse<CuotaPendienteDto>> cuotasPendientes(
+            @RequestParam(name = "cliid", defaultValue = "0") long cliid) {
+        return documentoService.cuotasPendientes(cliid);
     }
 
 }

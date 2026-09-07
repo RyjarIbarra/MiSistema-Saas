@@ -35,7 +35,6 @@ public class UsuariosController {
 
     @PutMapping("/update")
     public ResponseEntity<DefaultResponse<Usuarios>> update(@RequestBody Usuarios usuarios) {
-        System.out.println("Viene aca");
         return usuariosService.update(usuarios);
     }
 

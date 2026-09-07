@@ -18,13 +18,17 @@
     <field name="moneda" class="java.lang.String"/>
     <field name="precio" class="java.lang.Double"/>
 
-    <title height="60">
+    <title height="64">
+        <element kind="textField" uuid="c0000000-0000-0000-0000-00000000000a"
+                 x="205" y="0" width="350" height="14" fontSize="8.0" blankWhenNull="true" hTextAlign="Right">
+            <expression><![CDATA["Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss").format(new java.util.Date())]]></expression>
+        </element>
         <element kind="staticText" uuid="c0000000-0000-0000-0000-000000000001"
-                 x="0" y="0" width="555" height="30" fontSize="18.0" bold="true" hTextAlign="Center">
+                 x="0" y="16" width="555" height="30" fontSize="18.0" bold="true" hTextAlign="Center">
             <text><![CDATA[Listado de Productos con Precios]]></text>
         </element>
         <element kind="textField" uuid="c0000000-0000-0000-0000-000000000002"
-                 x="0" y="35" width="555" height="15" fontSize="9.0" italic="true"
+                 x="0" y="48" width="555" height="15" fontSize="9.0" italic="true"
                  blankWhenNull="true" hTextAlign="Center">
             <expression><![CDATA[
                 "Filtros:" +
@@ -35,30 +39,30 @@
     </title>
 
     <columnHeader height="22">
-        <element kind="line" uuid="c0000000-0000-0000-0000-000000000010"
-                 x="0" y="21" width="555" height="1"/>
+        <element kind="rectangle" uuid="c0000000-0000-0000-0000-000000000010"
+                 x="-3" y="1" width="561" height="19" forecolor="#E5E7EB" backcolor="#E5E7EB" mode="Opaque"/>
         <element kind="staticText" uuid="c0000000-0000-0000-0000-000000000011"
-                 x="0" y="2" width="40" height="18" bold="true">
+                 x="0" y="2" width="40" height="18" bold="true" forecolor="#334155" vTextAlign="Middle">
             <text><![CDATA[ID]]></text>
         </element>
         <element kind="staticText" uuid="c0000000-0000-0000-0000-000000000012"
-                 x="40" y="2" width="90" height="18" bold="true">
+                 x="40" y="2" width="90" height="18" bold="true" forecolor="#334155" vTextAlign="Middle">
             <text><![CDATA[GTIN]]></text>
         </element>
         <element kind="staticText" uuid="c0000000-0000-0000-0000-000000000013"
-                 x="130" y="2" width="210" height="18" bold="true">
+                 x="130" y="2" width="210" height="18" bold="true" forecolor="#334155" vTextAlign="Middle">
             <text><![CDATA[Descripcion]]></text>
         </element>
         <element kind="staticText" uuid="c0000000-0000-0000-0000-000000000014"
-                 x="340" y="2" width="100" height="18" bold="true">
+                 x="340" y="2" width="100" height="18" bold="true" forecolor="#334155" vTextAlign="Middle">
             <text><![CDATA[Tipo Precio]]></text>
         </element>
         <element kind="staticText" uuid="c0000000-0000-0000-0000-000000000015"
-                 x="440" y="2" width="45" height="18" bold="true" hTextAlign="Center">
+                 x="440" y="2" width="45" height="18" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Center">
             <text><![CDATA[Moneda]]></text>
         </element>
         <element kind="staticText" uuid="c0000000-0000-0000-0000-000000000016"
-                 x="485" y="2" width="70" height="18" bold="true" hTextAlign="Right">
+                 x="485" y="2" width="70" height="18" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right">
             <text><![CDATA[Precio]]></text>
         </element>
     </columnHeader>
@@ -96,12 +100,12 @@
         <element kind="line" uuid="c0000000-0000-0000-0000-000000000030"
                  x="0" y="0" width="555" height="1"/>
         <element kind="textField" uuid="c0000000-0000-0000-0000-000000000031"
-                 x="0" y="4" width="277" height="15" fontSize="8.0">
-            <expression><![CDATA["Generado: " + new java.util.Date()]]></expression>
+                 x="0" y="4" width="513" height="15" fontSize="8.0" hTextAlign="Right">
+            <expression><![CDATA["Pagina " + $V{PAGE_NUMBER} + " / "]]></expression>
         </element>
         <element kind="textField" uuid="c0000000-0000-0000-0000-000000000032"
-                 x="278" y="4" width="277" height="15" fontSize="8.0" hTextAlign="Right">
-            <expression><![CDATA["Pagina " + $V{PAGE_NUMBER}]]></expression>
+                 x="513" y="4" width="42" height="15" fontSize="8.0" evaluationTime="Report" hTextAlign="Left">
+            <expression><![CDATA[" " + $V{PAGE_NUMBER}]]></expression>
         </element>
     </pageFooter>
 

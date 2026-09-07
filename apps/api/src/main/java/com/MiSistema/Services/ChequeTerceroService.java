@@ -37,4 +37,26 @@ public interface ChequeTerceroService {
      * Exige que esté en CARTERA. Marca ENDOSADO y guarda la orden. Devuelve el importe del cheque.
      */
     java.math.BigDecimal endosarInterno(Connection conn, long chtid, String endosado, LocalDate fecha, Long opaid) throws SQLException;
+
+    /**
+     * Registra un cheque de tercero (entra en CARTERA) dentro de la transacción del llamador
+     * (p. ej. un cobro). Devuelve el chtid generado. No abre ni cierra la conexión.
+     */
+    long recibirInterno(Connection conn, ChequeTercero ch) throws SQLException;
+
+    /**
+     * Elimina un cheque de tercero recién creado por el llamador, solo si sigue en CARTERA
+     * (para revertir el cobro que lo generó). No abre ni cierra la conexión.
+     */
+    void eliminarInterno(Connection conn, long chtid) throws SQLException;
+
+    /**
+     * Revierte el cheque al anular/eliminar el cobro que lo generó, según su estado:
+     *  - CARTERA → se borra (nunca se usó).
+     *  - DEVUELTO / RECHAZADO → el cheque falló: se conserva como registro histórico y se desvincula
+     *    del cobro (la fila de recibo_medio ya se borró), permitiendo revertir el cobro.
+     *  - DEPOSITADO / ACREDITADO / ENDOSADO → plata en curso/recibida: lanza error (hay que resolver
+     *    primero el cheque desde su módulo). No abre ni cierra la conexión.
+     */
+    void revertirDeCobro(Connection conn, long chtid) throws SQLException;
 }

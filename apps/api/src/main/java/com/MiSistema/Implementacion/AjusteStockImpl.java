@@ -12,6 +12,7 @@ import com.MiSistema.ModelsDto.DefaultResponse;
 import com.MiSistema.ModelsDto.Filter.AjusteStockFilterDto;
 import com.MiSistema.Services.AjusteStockService;
 import com.MiSistema.Services.MovimientoStockService;
+import com.MiSistema.Services.ProductoService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -35,6 +36,7 @@ public class AjusteStockImpl implements AjusteStockService {
 
     private final DataSourceManager dsManager;
     private final MovimientoStockService movimientoStockService;
+    private final ProductoService productoService;   // CMP actual para valorizar el movimiento
 
     // ---------- LIST ----------
 
@@ -187,6 +189,19 @@ public class AjusteStockImpl implements AjusteStockService {
                 mov.setCantidad(det.getCantidad());
                 mov.setId_referencia(String.valueOf(ajstid));
                 mov.setDocumento_referencia("Ajuste #" + ajstid);
+                // Valorización: entrada con costo cargado pondera el CMP (como una compra) y
+                // se valoriza con ese costo; en cualquier otro caso se usa el CMP actual.
+                java.math.BigDecimal costoUnitario;
+                boolean entradaConCosto = TIPO_ENTRADA.equals(det.getTipoMovimiento())
+                        && det.getCosto() != null && det.getCosto().signum() > 0;
+                if (entradaConCosto) {
+                    productoService.actualizarCostoPorCompra(conn, det.getProductoId(),
+                            java.math.BigDecimal.valueOf(det.getCantidad()), det.getCosto());
+                    costoUnitario = det.getCosto();
+                } else {
+                    costoUnitario = productoService.costoPromedioActual(conn, det.getProductoId());
+                }
+                mov.setCosto_unitario(costoUnitario);
                 movimientoStockService.insert(mov, ORIGEN_AJUSTE, conn);
             }
 
@@ -245,8 +260,8 @@ public class AjusteStockImpl implements AjusteStockService {
     private void insertDetalle(Connection conn, long ajstid, AjusteStockDetalleRequestDto det,
                                double stockActual, double stockResult) throws SQLException {
         try (PreparedStatement stmt = conn.prepareStatement("INSERT INTO public.ajuste_stock_detalle(" +
-                "ajstdajst_id, ajstdpro_id, ajstdtipo, ajstdstock_actual, ajstdcantidad, ajstdstock_result) " +
-                "VALUES (?, ?, ?, ?, ?, ?);")
+                "ajstdajst_id, ajstdpro_id, ajstdtipo, ajstdstock_actual, ajstdcantidad, ajstdstock_result, ajstdcosto) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?);")
         ) {
             stmt.setLong(1, ajstid);
             stmt.setLong(2, det.getProductoId());
@@ -254,6 +269,10 @@ public class AjusteStockImpl implements AjusteStockService {
             stmt.setDouble(4, stockActual);
             stmt.setDouble(5, det.getCantidad());
             stmt.setDouble(6, stockResult);
+            // Solo se guarda el costo en entradas; en salidas queda null.
+            boolean guardaCosto = TIPO_ENTRADA.equals(det.getTipoMovimiento())
+                    && det.getCosto() != null && det.getCosto().signum() > 0;
+            stmt.setBigDecimal(7, guardaCosto ? det.getCosto() : null);
             stmt.execute();
         }
     }
@@ -284,7 +303,7 @@ public class AjusteStockImpl implements AjusteStockService {
         List<AjusteStockDetalleItemDto> lista = new ArrayList<>();
         try (PreparedStatement stmt = conn.prepareStatement(
                 "SELECT d.ajstdid, d.ajstdpro_id, p.proid AS codigo, p.prodesc AS producto, " +
-                "       d.ajstdtipo, d.ajstdstock_actual, d.ajstdcantidad, d.ajstdstock_result " +
+                "       d.ajstdtipo, d.ajstdstock_actual, d.ajstdcantidad, d.ajstdstock_result, d.ajstdcosto " +
                 "FROM public.ajuste_stock_detalle d " +
                 "INNER JOIN public.producto p ON p.proid = d.ajstdpro_id " +
                 "WHERE d.ajstdajst_id = ? " +
@@ -302,6 +321,7 @@ public class AjusteStockImpl implements AjusteStockService {
                     item.setStockActual(rs.getDouble("ajstdstock_actual"));
                     item.setCantidad(rs.getDouble("ajstdcantidad"));
                     item.setStockResultante(rs.getDouble("ajstdstock_result"));
+                    item.setCosto(rs.getBigDecimal("ajstdcosto"));
                     lista.add(item);
                 }
             }

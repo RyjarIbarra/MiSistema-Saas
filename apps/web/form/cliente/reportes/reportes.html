@@ -20,22 +20,18 @@
 
             <div class="reportes-catalogo-grid">
                 <button type="button" class="reporte-tile" data-reporte="clientes_pdf">
-                    <span class="reporte-tile-icon">
-                        <i class="fa-solid fa-address-book"></i>
-                    </span>
+                    <span class="reporte-tile-icon"><i class="fa-solid fa-address-book"></i></span>
                     <span class="reporte-tile-content">
-                        <span class="reporte-tile-title">Listado de Reporte</span>
+                        <span class="reporte-tile-title">Listado de Clientes</span>
                         <span class="reporte-tile-text">Listado general de clientes con filtros por fecha de alta.</span>
                     </span>
                 </button>
 
                 <button type="button" class="reporte-tile" data-reporte="estado_cuenta">
-                    <span class="reporte-tile-icon">
-                        <i class="fa-solid fa-file-invoice-dollar"></i>
-                    </span>
+                    <span class="reporte-tile-icon"><i class="fa-solid fa-file-invoice-dollar"></i></span>
                     <span class="reporte-tile-content">
                         <span class="reporte-tile-title">Estado de Cuenta</span>
-                        <span class="reporte-tile-text">Vista preparada para el estado de cuenta del cliente.</span>
+                        <span class="reporte-tile-text">Cuotas de las facturas a crédito de un cliente, con saldos pendientes.</span>
                     </span>
                 </button>
             </div>
@@ -48,40 +44,67 @@
                 </div>
 
                 <div class="reportes-card-body">
-                    <div class="row mb-2">
+                    <div id="filtroClienteWrap" class="row mb-2 d-none">
                         <div class="col-12">
-                            <label for="reporteFechaDesde">Fecha Desde</label>
-                            <input type="date" id="reporteFechaDesde" class="form-control input-estilizado">
+                            <label for="reporteClienteNombre">Cliente</label>
+                            <div class="descripcion-buscar">
+                                <input type="text" id="reporteClienteNombre" class="form-control input-estilizado" placeholder="Elegí un cliente" autocomplete="off" readonly>
+                                <button type="button" id="btnBuscarClienteReporte" class="btn-buscar-producto" title="Buscar cliente">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="row mb-2">
+                    <div id="filtroSoloPendientesWrap" class="row mb-2 d-none">
                         <div class="col-12">
-                            <label for="reporteFechaHasta">Fecha Hasta</label>
+                            <label class="checkbox-field checkbox-field-reportes">
+                                <input type="checkbox" id="reporteSoloPendientes">
+                                <span>Solo cuotas pendientes</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="filtroFechasWrap" class="filtros-dos-col mb-2">
+                        <div>
+                            <label for="reporteFechaDesde" id="labelFechaDesde">Fecha Desde</label>
+                            <input type="date" id="reporteFechaDesde" class="form-control input-estilizado">
+                        </div>
+                        <div>
+                            <label for="reporteFechaHasta" id="labelFechaHasta">Fecha Hasta</label>
                             <input type="date" id="reporteFechaHasta" class="form-control input-estilizado">
                         </div>
                     </div>
 
-                    <div class="reportes-ayuda">
-                        <p id="reportesAyudaTexto">Si dejas las fechas vacías, el reporte incluirá todos los clientes.</p>
+                    <div id="filtroNuevaVentanaWrap" class="row mb-2">
+                        <div class="col-12">
+                            <label class="checkbox-field checkbox-field-reportes">
+                                <input type="checkbox" id="reporteNuevaVentana">
+                                <span>Abrir en una nueva ventana</span>
+                            </label>
+                        </div>
                     </div>
                 </div>
 
                 <div class="reportes-card-footer">
-                    <button type="button" id="btnVolverReportesClientes" class="btn btn-secondary">Volver</button>
-                    <button type="button" id="btnLimpiarReporteClientes" class="btn btn-secondary">Limpiar</button>
-                    <button type="button" id="btnDescargarExcelClientes" class="btn btn-secondary">
-                        <i class="fa-solid fa-file-excel"></i> Descargar Excel
-                    </button>
-                    <button type="button" id="btnGenerarReporteClientes" class="btn btn-primary">
-                        <i class="fa-solid fa-file-lines"></i> Generar
-                    </button>
+                    <button type="button" id="btnVolverReportesClientes" class="btn-reporte-volver">Volver</button>
+                    <div class="reportes-footer-actions">
+                        <button type="button" id="btnDescargarExcelClientes" class="btn-reporte-sec">
+                            <i class="fa-solid fa-file-excel"></i> Descargar Excel
+                        </button>
+                        <button type="button" id="btnGenerarReporteClientes" class="btn-primary">
+                            <i class="fa-solid fa-file-lines"></i> Generar PDF
+                        </button>
+                    </div>
                 </div>
             </aside>
 
             <section class="reportes-visor-card">
-                <div class="reportes-card-header">
+                <div class="reportes-card-header reportes-visor-header">
                     <h3>Vista Previa</h3>
+                    <button type="button" id="btnToggleParametrosClientes" class="reportes-toggle-btn" title="Ocultar parámetros">
+                        <i class="fa-solid fa-expand"></i>
+                    </button>
                 </div>
 
                 <div class="reportes-card-body reportes-card-body-visor">

@@ -107,7 +107,7 @@ CREATE TABLE IF NOT EXISTS public.timbrado (
     timactivo    BOOLEAN     NOT NULL DEFAULT TRUE,
     CONSTRAINT timbrado_pkey   PRIMARY KEY (timid),
     CONSTRAINT timbrado_tipdoc FOREIGN KEY (timtipdoc) REFERENCES public.tipo_documento (tdocodigo),
-    CONSTRAINT timbrado_unique UNIQUE (timtipdoc, timnumero, timestab, timpunexp),
+    CONSTRAINT timbrado_unique UNIQUE (timtipdoc, timnumero, timestab, timpunexp, timmodalid),
     CONSTRAINT timbrado_modalid CHECK (timmodalid IN ('P', 'A', 'E')),
     CONSTRAINT timbrado_fechas  CHECK (timfecvto IS NULL OR timfecvto >= timfecini),
     CONSTRAINT timbrado_rango   CHECK (
@@ -614,6 +614,10 @@ CREATE TABLE IF NOT EXISTS public.empresa_configuracion (
     iva_incluido_default        BOOLEAN DEFAULT TRUE,
     tipo_transaccion            SMALLINT,
     tipo_impuesto               SMALLINT,
+
+    -- Configuración operativa
+    deposito_default_id         BIGINT,
+    usar_deposito_default_venta BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- Control
     estado                      VARCHAR(20) NOT NULL DEFAULT 'ACTIVO',

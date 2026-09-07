@@ -11,4 +11,5 @@ public class UnidadMedida {
     private String codigo;     // PK
     private String descripcion;
     private String abreviatura;
+    private int um_decimales;  // decimales que admite la cantidad (0 = enteros)
 }

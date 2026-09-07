@@ -1494,57 +1494,64 @@ tr.sm td .btn-icon {
 
 .reportes-catalogo-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 280px));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 18px;
     align-content: start;
 }
 
+/* Tarjeta de reporte: layout vertical, sin borde, con una sombra suave y estática
+   (sin animación de hover). */
 .reporte-tile {
-    border-radius: 10px;
-    background: white;
-    padding: 18px;
+    position: relative;
+    border-radius: 14px;
+    background: #ffffff;
+    padding: 22px 20px 20px;
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 12px;
     text-align: left;
     border: none;
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 
-.reporte-tile:hover {
-    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
-    transform: translateY(-1px);
+.reporte-tile:focus-visible {
+    outline: 2px solid var(--color-principal);
+    outline-offset: 2px;
 }
 
 .reporte-tile-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: rgba(16, 185, 129, 0.12);
-    color: var(--color-principal);
-    font-size: 18px;
+    background: linear-gradient(135deg, var(--color-principal), #0ea5a0);
+    color: #ffffff;
+    font-size: 20px;
     flex-shrink: 0;
+    box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
 }
 
 .reporte-tile-content {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
     min-width: 0;
 }
 
 .reporte-tile-title {
-    font-size: 16px;
-    font-weight: 600;
-    color: #1a202c;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
 }
 
 .reporte-tile-text {
-    font-size: 13px;
+    font-size: 12.5px;
     line-height: 1.5;
     color: #64748b;
 }
@@ -1564,6 +1571,108 @@ tr.sm td .btn-icon {
     border-bottom: 1px solid #e2e8f0;
 }
 
+/* Checkbox de los filtros de reportes (antes usaba el estilo por defecto del navegador). */
+.checkbox-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #334155;
+    user-select: none;
+    line-height: 1.2;
+}
+
+.checkbox-field input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: var(--color-principal);
+    cursor: pointer;
+}
+
+.checkbox-field:hover {
+    color: #0f172a;
+}
+
+/* Dos filtros en la misma fila con solo 12px de separación (no el gutter de Bootstrap). */
+.filtros-dos-col {
+    display: flex;
+    gap: 12px;
+}
+
+.filtros-dos-col > div {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* Input de descripción + botón de búsqueda de producto (separado, mismo alto). */
+.descripcion-buscar {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.descripcion-buscar .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.btn-buscar-producto {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-buscar-producto:hover {
+    background: #f1f5f9;
+    color: var(--color-principal);
+    border-color: var(--color-principal);
+}
+
+/* Header del visor: título + botón para ocultar/mostrar los parámetros. */
+.reportes-visor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.reportes-toggle-btn {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 15px;
+    line-height: 1;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.reportes-toggle-btn:hover {
+    background: #f1f5f9;
+    color: var(--color-principal);
+}
+
+/* Cuando se ocultan los parámetros, la vista previa ocupa todo el ancho. */
+.reportes-layout.reportes-params-ocultos {
+    grid-template-columns: 1fr;
+}
+
+.reportes-layout.reportes-params-ocultos .reportes-filtros-card {
+    display: none;
+}
+
 .reportes-card-header h3 {
     margin: 0;
     font-size: 16px;
@@ -1581,6 +1690,9 @@ tr.sm td .btn-icon {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;   /* con muchos filtros, el body scrollea y el footer queda fijo dentro del card */
 }
 
 .reportes-card-body-visor {
@@ -1590,12 +1702,62 @@ tr.sm td .btn-icon {
 }
 
 .reportes-card-footer {
-    margin-top: auto;
+    flex-shrink: 0;
     padding: 14px 20px;
     border-top: 1px solid #e2e8f0;
     display: flex;
     gap: 10px;
-    justify-content: flex-end;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+/* Grupo de acciones a la derecha del footer (Descargar Excel + Generar PDF). */
+.reportes-footer-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Botón "Volver": estilo ghost neutro, distinto de Excel (outline) y Generar (sólido).
+   Mismo alto que .btn-primary. */
+.btn-reporte-volver {
+    padding: 0.6rem 1.2rem;
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: 500;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.btn-reporte-volver:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+/* Botón secundario de reportes (Volver / Excel): mismo look que "Importar Excel"
+   de la lista de productos (.btn-outline-primary-soft), pero con el alto corregido
+   para que coincida EXACTAMENTE con .btn-primary (Generar). El `- 1px` del padding
+   vertical compensa el borde de 1px, de modo que el alto total quede idéntico. */
+.btn-reporte-sec {
+    padding: calc(0.6rem - 1px) 1.2rem;
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: 600;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #4f46e5;
+    border: 1px solid rgba(99, 102, 241, 0.22);
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.btn-reporte-sec:hover {
+    background: rgba(99, 102, 241, 0.08);
 }
 
 .reportes-ayuda {
@@ -1843,6 +2005,12 @@ tr.sm td .btn-icon {
 
 .modal-producto-row:hover {
     background: var(--color-tabla-fila-muy-suave, #f8fafc);
+}
+
+/* Fila resaltada por navegación con las flechas (arriba/abajo) en los modales de búsqueda. */
+.modal-producto-row.is-active,
+.modal-producto-row.is-active:hover {
+    background: var(--color-principal-suave, #e0edff);
 }
 
 .modal-producto-status {

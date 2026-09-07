@@ -13,4 +13,5 @@ public class ModalProducto {
     private String producto;     // descripcion (p.prodesc)
     private double cantidad;     // stock actual del deposito
     private String stock_format; // cantidad + abreviatura concatenada
+    private int um_decimales;    // decimales que admite la unidad del producto (0 = enteros)
 }

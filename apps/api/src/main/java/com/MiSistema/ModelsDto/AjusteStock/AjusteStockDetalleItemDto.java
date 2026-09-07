@@ -16,4 +16,5 @@ public class AjusteStockDetalleItemDto {
     private double stockActual;
     private double cantidad;
     private double stockResultante;
+    private java.math.BigDecimal costo;   // costo de entrada (null si no aplica)
 }

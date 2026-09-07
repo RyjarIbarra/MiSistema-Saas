@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport name="producto_margenes" language="java" pageWidth="595" pageHeight="842"
+              whenNoDataType="AllSectionsNoDetail" columnWidth="555"
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20"
+              uuid="a2000000-0000-0000-0000-000000000000">
+
+    <parameter name="filtroTexto" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+    </parameter>
+    <parameter name="filtroActivo" forPrompting="false" class="java.lang.Boolean">
+        <defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+    </parameter>
+    <parameter name="filtroMoneda" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA["PYG"]]></defaultValueExpression>
+    </parameter>
+
+    <field name="proid" class="java.lang.Long"/>
+    <field name="gtin" class="java.lang.String"/>
+    <field name="prodesc" class="java.lang.String"/>
+    <field name="precioVenta" class="java.lang.String"/>
+    <field name="costo" class="java.lang.String"/>
+    <field name="margen" class="java.lang.String"/>
+    <field name="margenPct" class="java.lang.String"/>
+
+    <title height="64">
+        <element kind="textField" uuid="a2000000-0000-0000-0000-00000000000a"
+                 x="0" y="0" width="555" height="12" fontSize="8.0" blankWhenNull="true" hTextAlign="Right">
+            <expression><![CDATA["Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss").format(new java.util.Date())]]></expression>
+        </element>
+        <element kind="staticText" uuid="a2000000-0000-0000-0000-000000000001"
+                 x="0" y="16" width="555" height="30" fontSize="18.0" bold="true" hTextAlign="Center">
+            <text><![CDATA[Margenes de Ganancia]]></text>
+        </element>
+        <element kind="textField" uuid="a2000000-0000-0000-0000-000000000002"
+                 x="0" y="48" width="555" height="15" fontSize="9.0" italic="true"
+                 blankWhenNull="true" hTextAlign="Center">
+            <expression><![CDATA[
+                "Filtros:" +
+                ($P{filtroTexto} == null || $P{filtroTexto}.isEmpty() ? " (sin busqueda)" : " busqueda='" + $P{filtroTexto} + "'") +
+                " | Moneda=" + ($P{filtroMoneda} == null ? "PYG" : $P{filtroMoneda}) +
+                " | Activo=" + ($P{filtroActivo} == null ? "todos" : ($P{filtroActivo} ? "solo activos" : "solo inactivos"))
+            ]]></expression>
+        </element>
+    </title>
+
+    <columnHeader height="22">
+        <element kind="rectangle" uuid="a2000000-0000-0000-0000-000000000010" x="-3" y="1" width="561" height="19" forecolor="#E5E7EB" backcolor="#E5E7EB" mode="Opaque"/>
+        <element kind="staticText" uuid="a2000000-0000-0000-0000-000000000011" x="0" y="2" width="70" height="18" bold="true" forecolor="#334155" vTextAlign="Middle">
+            <text><![CDATA[ID]]></text>
+        </element>
+        <element kind="staticText" uuid="a2000000-0000-0000-0000-000000000012" x="70" y="2" width="185" height="18" bold="true" forecolor="#334155" vTextAlign="Middle">
+            <text><![CDATA[Descripcion]]></text>
+        </element>
+        <element kind="staticText" uuid="a2000000-0000-0000-0000-000000000013" x="255" y="2" width="80" height="18" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right">
+            <text><![CDATA[Precio venta]]></text>
+        </element>
+        <element kind="staticText" uuid="a2000000-0000-0000-0000-000000000014" x="335" y="2" width="75" height="18" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right">
+            <text><![CDATA[Costo]]></text>
+        </element>
+        <element kind="staticText" uuid="a2000000-0000-0000-0000-000000000015" x="410" y="2" width="75" height="18" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right">
+            <text><![CDATA[Margen]]></text>
+        </element>
+        <element kind="staticText" uuid="a2000000-0000-0000-0000-000000000016" x="485" y="2" width="70" height="18" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right">
+            <text><![CDATA[Margen %]]></text>
+        </element>
+    </columnHeader>
+
+    <detail>
+        <band height="18">
+            <element kind="textField" uuid="a2000000-0000-0000-0000-000000000020" x="0" y="0" width="70" height="18" blankWhenNull="true">
+                <expression><![CDATA[$F{proid}]]></expression>
+            </element>
+            <element kind="textField" uuid="a2000000-0000-0000-0000-000000000021" x="70" y="0" width="185" height="18" blankWhenNull="true">
+                <expression><![CDATA[$F{prodesc}]]></expression>
+            </element>
+            <element kind="textField" uuid="a2000000-0000-0000-0000-000000000022" x="255" y="0" width="80" height="18" blankWhenNull="true" hTextAlign="Right">
+                <expression><![CDATA[$F{precioVenta}]]></expression>
+            </element>
+            <element kind="textField" uuid="a2000000-0000-0000-0000-000000000023" x="335" y="0" width="75" height="18" blankWhenNull="true" hTextAlign="Right">
+                <expression><![CDATA[$F{costo}]]></expression>
+            </element>
+            <element kind="textField" uuid="a2000000-0000-0000-0000-000000000024" x="410" y="0" width="75" height="18" blankWhenNull="true" hTextAlign="Right">
+                <expression><![CDATA[$F{margen}]]></expression>
+            </element>
+            <element kind="textField" uuid="a2000000-0000-0000-0000-000000000025" x="485" y="0" width="70" height="18" blankWhenNull="true" hTextAlign="Right">
+                <expression><![CDATA[$F{margenPct}]]></expression>
+            </element>
+        </band>
+    </detail>
+
+    <pageFooter height="20">
+        <element kind="line" uuid="a2000000-0000-0000-0000-000000000030" x="0" y="0" width="555" height="1"/>
+        <element kind="textField" uuid="a2000000-0000-0000-0000-000000000031" x="0" y="4" width="513" height="15" fontSize="8.0" hTextAlign="Right">
+            <expression><![CDATA["Pagina " + $V{PAGE_NUMBER} + " / "]]></expression>
+        </element>
+        <element kind="textField" uuid="a2000000-0000-0000-0000-000000000032" x="513" y="4" width="42" height="15" fontSize="8.0" evaluationTime="Report" hTextAlign="Left">
+            <expression><![CDATA[" " + $V{PAGE_NUMBER}]]></expression>
+        </element>
+    </pageFooter>
+
+    <noData height="30">
+        <element kind="staticText" uuid="a2000000-0000-0000-0000-000000000040" x="0" y="10" width="555" height="20" italic="true" hTextAlign="Center">
+            <text><![CDATA[Sin productos con precio para la moneda/tipo seleccionados.]]></text>
+        </element>
+    </noData>
+</jasperReport>

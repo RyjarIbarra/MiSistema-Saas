@@ -17,10 +17,18 @@ public class MovimientoStockImpl implements MovimientoStockService {
     public void insert(MovimientoStock movimiento, String origen, Connection conn) throws SQLException {
         movimiento.setOrigen_movimiento(origen);
 
+        // Valorización del movimiento: costo_total = cantidad * costo_unitario (si viene el costo).
+        java.math.BigDecimal costoUnitario = movimiento.getCosto_unitario();
+        java.math.BigDecimal costoTotal = costoUnitario == null ? null
+                : costoUnitario.multiply(java.math.BigDecimal.valueOf(movimiento.getCantidad()))
+                    .setScale(4, java.math.RoundingMode.HALF_UP);
+        movimiento.setCosto_total(costoTotal);
+
         String sql = "INSERT INTO public.movimiento_stock(" +
                 "id_producto, id_deposito, origen_movimiento, tipo_movimiento, " +
-                "cantidad, id_referencia, documento_referencia, fecha_movimiento, observaciones) " +
-                "VALUES (?, ?, ?, ?::tipo_movimiento_enum, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?);";
+                "cantidad, id_referencia, documento_referencia, fecha_movimiento, observaciones, " +
+                "costo_unitario, costo_total) " +
+                "VALUES (?, ?, ?, ?::tipo_movimiento_enum, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?);";
 
         try (PreparedStatement stmt = conn.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
             stmt.setLong(1, movimiento.getId_producto());
@@ -33,6 +41,8 @@ public class MovimientoStockImpl implements MovimientoStockService {
             stmt.setTimestamp(8, movimiento.getFecha_movimiento() != null
                     ? Timestamp.valueOf(movimiento.getFecha_movimiento()) : null);
             stmt.setString(9, movimiento.getObservaciones());
+            stmt.setBigDecimal(10, costoUnitario);
+            stmt.setBigDecimal(11, costoTotal);
             stmt.execute();
 
             try (ResultSet rs = stmt.getGeneratedKeys()) {

@@ -1,4 +1,4 @@
-import { actEstadoCaja, actEstadoTimbrado, DeleteCaja, DeleteDeposito, DeleteMoneda, DeleteSucursal, DeleteTimbrado, DeleteTipoPrecio, DeleteUnidad, getByIdCaja, getByIdDeposito, getByIdSucursal, getByIdTimbrado, getByIdTipoPrecio, InsertCaja, InsertDeposito, InsertMoneda, InsertSucursal, InsertTimbrado, InsertTipoPrecio, InsertUnidad, listCaja, listDeposito, listMoneda, listSucursal, listTimbrado, listTipoPrecio, listUnidad, UpdateCaja, UpdateDeposito, UpdateSucursal, UpdateTimbrado, UpdateTipoPrecio } from "../../../js/apiEndpoints.js";
+import { actEstadoCaja, actEstadoTimbrado, DeleteCaja, DeleteDeposito, DeleteMoneda, DeleteSucursal, DeleteTimbrado, DeleteTipoPrecio, DeleteUnidad, getByIdCaja, getByIdDeposito, getByIdSucursal, getByIdTimbrado, getByIdTipoPrecio, InsertCaja, InsertDeposito, InsertMoneda, InsertSucursal, InsertTimbrado, InsertTipoPrecio, InsertUnidad, listCaja, listDeposito, listMoneda, listSucursal, listTimbrado, listTipoPrecio, listUnidad, UpdateCaja, UpdateDeposito, UpdateSucursal, UpdateTimbrado, UpdateTipoPrecio, listUsuarios } from "../../../js/apiEndpoints.js";
 import { deleteData, getData, postData, putData } from "../../../js/apiService.js";
 import { confirmDelete } from "../../../js/confirm.js";
 import { cleanupLoader, hideLoader, showLoader } from "../../../js/loader.js";
@@ -666,9 +666,22 @@ function cargarOptionsCajaSucursal(sucursales) {
     )).join("");
 }
 
+// Usuarios de la licencia (para asignar a una caja): mapa id→username + opciones del select.
+let usuariosCajaPorId = new Map();
+async function cargarOptionsCajaUsuario() {
+    const resp = await postData(listUsuarios, { texto: "", limit: 1000, offset: 0 }, "Usuario");
+    const usuarios = resp.success ? (resp.objectsList || []) : [];
+    usuariosCajaPorId = new Map(usuarios.map((u) => [String(u.id_usuario), u.username]));
+    $("cajusuario").innerHTML = '<option value="">Sin asignar</option>' +
+        usuarios.map((u) => `<option value="${u.id_usuario}">${u.username}</option>`).join("");
+}
+
 async function listCajaT() {
     if (!sucursalesCaja.length) {
         await listSucursalT();
+    }
+    if (!usuariosCajaPorId.size) {
+        await cargarOptionsCajaUsuario();
     }
     const response = await postData(listCaja, DefaultFilterCaja);
     if (response.success) {
@@ -689,7 +702,7 @@ async function renderTablehtmlCaja(cajas) {
     if (cajas.length === 0) {
         tableBody.innerHTML = `
             <tr>
-                <td colspan="6">
+                <td colspan="7">
                     <div class="empty-state">
                         <i class="fa-solid fa-triangle-exclamation"></i>
                         <h3>No se encontraron datos</h3>
@@ -712,6 +725,7 @@ async function renderTablehtmlCaja(cajas) {
             <td data-label="Sucursal">${obtenerNombreSucursalCaja(item)}</td>
             <td data-label="Caja">${item.cajnombre}</td>
             <td data-label="Punto Exp.">${item.cajpuntoexp}</td>
+            <td data-label="Usuario">${item.cajUsuarioId != null ? (usuariosCajaPorId.get(String(item.cajUsuarioId)) || `#${item.cajUsuarioId}`) : "—"}</td>
             <td data-label="Estado">
                 <label class="switch">
                     <input type="checkbox" data-pk="${cajaPk}" ${item.cajactivo ? 'checked' : ''}>
@@ -765,7 +779,8 @@ function StringDataCaja() {
         cajsucest: $("cajsucest").value,
         cajnombre: $("cajnombre").value.trim(),
         cajpuntoexp: $("cajpuntoexp").value.trim(),
-        cajactivo: true
+        cajactivo: true,
+        cajUsuarioId: $("cajusuario").value ? Number($("cajusuario").value) : null
     };
 }
 
@@ -840,6 +855,7 @@ async function getByIdCajaData(pk) {
             setVal("cajsucest", caja.cajsucest);
             setVal("cajnombre", caja.cajnombre);
             setVal("cajpuntoexp", caja.cajpuntoexp);
+            $("cajusuario").value = caja.cajUsuarioId != null ? String(caja.cajUsuarioId) : "";
             cajaPkActual = {
                 sucest: caja.cajsucest,
                 puntoexp: caja.cajpuntoexp

@@ -1,9 +1,15 @@
-import { Enter, ICON_EDITAR, ICON_ELIMINAR, dataRequiredClear, formatearImportes, importeFormato, validarCampos } from "../../../js/utilidades.js";
+import { Enter, ICON_EDITAR, ICON_ELIMINAR, dataRequiredClear, formatearImportes, importeFormato, validarCampos, formatearCantidades, configurarCantidad, quitarFormatoCantidad, cantidadFormato } from "../../../js/utilidades.js";
 import { showSuccessToast, showWarningToast } from "../../../js/toast.js";
-import { InsertDocumento, listClientes, listSucursal, listTimbrado, precioVentaProducto } from "../../../js/apiEndpoints.js";
-import { postData, SearchRuc } from "../../../js/apiService.js";
+import { InsertDocumento, listClientes, listDeposito, listEmpresa, listSucursal, listTimbrado, precioVentaProducto, getByIdPedido, miCaja } from "../../../js/apiEndpoints.js";
+import { postData, getData, SearchRuc } from "../../../js/apiService.js";
+import { cargaOptionsTiposDocumento } from "../../../js/options.js";
 import ModalCliente from "../../componente/ModalCliente.js";
 import ModalProducto from "../../componente/ModalProducto.js";
+import DetalleCobro from "../../componente/DetalleCobro.js";
+import DetalleCredito from "../../componente/DetalleCredito.js";
+
+const detalleCobro = new DetalleCobro();
+const detalleCredito = new DetalleCredito();
 
 const $ = (id) => document.getElementById(id);
 let detalle = [];
@@ -11,10 +17,16 @@ let editIndex = null;
 let selectedProductoActual = null;
 let selectedClienteActual = null;
 let precioRequestSequence = 0;
-let ventaPendienteCobro = null;
 let sucursalesVenta = [];
+let cajaUsuario = null;   // caja asignada al usuario logueado (fuerza sucursal + punto de expedición)
 let timbradosVenta = [];
 let timbradoSeleccionado = null;
+// Depósito por defecto forzado por la empresa (usar_deposito_default_venta). Si está seteado,
+// la venta lo usa automáticamente y el select de depósito queda oculto; si no, se muestra el select.
+let depositoForzadoVenta = null;
+// Pedido de origen cuando la venta se abre desde "Facturar" (venta.html?pedido=ID). Al emitir se
+// envía en docpedid y el backend marca ese pedido como FACTURADO en la misma transacción.
+let pedidoOrigenId = 0;
 
 const modalCliente = new ModalCliente({
     onSelect: (cliente) => aplicarClienteSeleccionado(cliente)
@@ -34,10 +46,6 @@ function hoy() {
 
 function monedaActual() {
     return $("moneda").value || "PYG";
-}
-
-function totalActualVenta() {
-    return calcularTotales().total;
 }
 
 function redondear2(value) {
@@ -62,8 +70,10 @@ function timbradoDisponible(item, tipoDocumento, sucursal) {
     const coincideTipo = String(item.timtipdoc || "") === String(tipoDocumento || "");
     const coincideSucursal = String(item.timestab || "") === String(sucursal.sucest || "");
     const activo = item.timactivo !== false;
+    // Si el usuario tiene una caja asignada, el timbrado debe ser el de ESA caja (estab + punto).
+    const coincidePunto = !cajaUsuario || String(item.timpunexp || "").trim() === String(cajaUsuario.cajpuntoexp || "").trim();
 
-    if (!coincideTipo || !coincideSucursal || !activo) {
+    if (!coincideTipo || !coincideSucursal || !coincidePunto || !activo) {
         return false;
     }
 
@@ -113,10 +123,17 @@ function aplicarClienteSeleccionado(cliente) {
     if (selectedProductoActual?.id) {
         void actualizarPrecioProductoSeleccionado();
     }
+
+    $("condicion").focus();
 }
 
 function normalizarRucTexto(valor) {
     return String(valor || "").replace(/\D/g, "");
+}
+
+// Parte del RUC sin el dígito verificador (lo de antes del '-'): para comparar con o sin DV.
+function baseRucTexto(valor) {
+    return normalizarRucTexto(String(valor || "").split("-")[0]);
 }
 
 function mapClienteVenta(item) {
@@ -162,7 +179,7 @@ async function buscarClientePorRuc() {
         }
 
         const coincidencia = (response.objectsList || []).find((item) => (
-            normalizarRucTexto(item.cliruc) === normalizarRucTexto($("clienteRuc").value)
+            baseRucTexto(item.cliruc) === baseRucTexto($("clienteRuc").value)
         ));
 
         if (coincidencia) {
@@ -216,6 +233,13 @@ function handleClienteRucEnter(event) {
 
     event.preventDefault();
     event.stopPropagation();
+
+    // RUC vacío → abre el buscador de clientes (igual que el código en el detalle).
+    if (!$("clienteRuc").value.trim()) {
+        openClienteBusquedaModal();
+        return;
+    }
+
     void buscarClientePorRucYContinuar();
 }
 
@@ -245,6 +269,8 @@ async function aplicarProductoSeleccionado(producto) {
 
     $("codigo").value = String(selectedProductoActual.id ?? "");
     $("producto").value = selectedProductoActual.descripcion;
+    // Ajusta la cantidad según la unidad del producto (0 decimales = enteros, bloquea la coma).
+    configurarCantidad($("cantidad"), producto.decimales ?? 3);
     await actualizarPrecioProductoSeleccionado();
     $("cantidad").focus();
 }
@@ -252,7 +278,7 @@ async function aplicarProductoSeleccionado(producto) {
 function openProductoBusquedaModal() {
     modalProducto.abrir({
         query: "",
-        idDeposito: 1,
+        idDeposito: depositoVentaActual() || 1,
         onSelect: (producto) => aplicarProductoSeleccionado(producto)
     });
 }
@@ -535,8 +561,40 @@ function construirDocumentoPayload({ doccuotas = 0 } = {}) {
         doctotdesc: totales.doctotdesc,
         doctotal: totales.doctotal,
         docobserva: null,
+        docdepid: depositoVentaActual(),
+        docpedid: pedidoOrigenId || null,
         detalle: detalleDocumento
     };
+}
+
+// Precarga la venta desde un pedido pendiente (acción "Facturar" de la lista de pedidos).
+async function precargarPedido(id) {
+    const r = await getData(`${getByIdPedido}?id=${id}`, "Pedido");
+    if (!r.success || !r.data) return;
+    const p = r.data;
+    if (p.pedestado !== "PENDIENTE") {
+        showWarningToast("Pedido", "Este pedido no está pendiente de facturación.", 3500);
+        return;
+    }
+    pedidoOrigenId = p.pedid;
+
+    if (p.pedmoneda && [...$("moneda").options].some((o) => o.value === p.pedmoneda)) {
+        $("moneda").value = p.pedmoneda;
+    }
+    $("condicion").value = p.pedcondvta === "R" ? "CREDITO" : "CONTADO";
+    $("clienteRuc").value = p.pedliruc || "";
+    $("clienteNombre").value = p.pedlirazon || "";
+    selectedClienteActual = { id: p.pedcliid, ruc: p.pedliruc || "", nombre: p.pedlirazon || "", tipoPrecio: null, raw: { clidir: p.pedlidirec || "" } };
+    if (p.peddepid && !$("depositoVentaWrap").hidden) $("depositoVenta").value = String(p.peddepid);
+
+    detalle = (p.detalle || []).map((d) => ({
+        productoId: d.pdproid, codigo: String(d.pdproid ?? ""), gtin: d.pdcodigo || "",
+        descripcion: d.pddescri, tipoPrecio: 0, moneda: p.pedmoneda || monedaActual(),
+        cantidad: Number(d.pdcantidad), precio: Number(d.pdprecio), iva: Number(d.pdtasaiva)
+    }));
+    formatearImportes(monedaActual());
+    renderDetalle();
+    showSuccessToast("Pedido cargado", `Pedido Nº ${p.pednumero}/${p.pedejercicio} listo para facturar.`, 3000);
 }
 
 async function emitirDocumento(payload, successMessage) {
@@ -578,163 +636,54 @@ function actualizarTotales() {
     $("totalVenta").textContent = importeFormato(totales.total, monedaActual());
 }
 
-function abrirCobroModal() {
-    $("cobroModal").classList.add("active");
-}
-
-function cerrarCobroModal() {
-    $("cobroModal").classList.remove("active");
-    ventaPendienteCobro = null;
-    $("cobroForm").reset();
-    $("vuelto").value = "";
-}
-
-function abrirCreditoModal() {
-    $("creditoModal").classList.add("active");
-}
-
-function cerrarCreditoModal() {
-    $("creditoModal").classList.remove("active");
-    ventaPendienteCobro = null;
-    $("creditoForm").reset();
-    $("saldoFinanciado").value = "";
-}
-
-function actualizarEstadoCobro() {
-    const formaPago = $("formaPago").value;
-    const total = totalActualVenta();
-
-    if (formaPago === "EFECTIVO") {
-        $("montoRecibido").disabled = false;
-        if (!$("montoRecibido").value.trim()) {
-            $("vuelto").value = importeFormato(0, monedaActual());
-        }
-        calcularVuelto();
-        return;
-    }
-
-    $("montoRecibido").disabled = true;
-    $("montoRecibido").value = importeFormato(total, monedaActual());
-    $("vuelto").value = importeFormato(0, monedaActual());
-}
-
-function calcularNumeroCobro(value) {
-    if (!value) {
-        return 0;
-    }
-
-    const normalizado = String(value).replace(/\./g, "").replace(",", ".");
-    const numero = Number(normalizado);
-    return Number.isFinite(numero) ? numero : 0;
-}
-
-function calcularVuelto() {
-    const total = totalActualVenta();
-    const recibido = calcularNumeroCobro($("montoRecibido").value);
-    const vuelto = Math.max(recibido - total, 0);
-    $("vuelto").value = importeFormato(vuelto, monedaActual());
-}
-
-function actualizarSaldoCredito() {
-    const total = totalActualVenta();
-    const entregaInicial = calcularNumeroCobro($("entregaInicial").value);
-    const saldo = Math.max(total - entregaInicial, 0);
-    $("saldoFinanciado").value = importeFormato(saldo, monedaActual());
-}
-
+// Venta a CONTADO: abre el componente Detalle de cobro (efectivo/transferencia/cheque de tercero).
+// Los medios son obligatorios y deben cubrir el total; al confirmar se emite la factura con los medios.
 function prepararCobroVenta() {
     const totales = calcularTotales();
-    ventaPendienteCobro = {
-        fecha: $("fecha").value,
-        condicion: $("condicion").value,
+    detalleCobro.abrir({
+        total: totales.total,
         moneda: monedaActual(),
-        sucursalId: $("sucursalId").value,
-        comprobanteId: $("comprobanteId").value,
-        nroComprobante: $("nroComprobante").value.trim(),
-        clienteId: selectedClienteActual?.id ?? null,
-        clienteRuc: $("clienteRuc").value.trim(),
-        clienteNombre: $("clienteNombre").value.trim(),
-        observacion: $("observacion")?.value?.trim?.() || "",
-        detalle: [...detalle],
-        totales
-    };
-
-    $("cobroCliente").textContent = ventaPendienteCobro.clienteNombre || ventaPendienteCobro.clienteRuc || "Sin cliente";
-    $("cobroComprobante").textContent = ventaPendienteCobro.nroComprobante || "-";
-    $("cobroTotal").textContent = importeFormato(totales.total, monedaActual());
-
-    $("cobroForm").reset();
-    $("formaPago").value = ventaPendienteCobro.condicion === "CREDITO" ? "CREDITO" : "EFECTIVO";
-    $("observacionCobro").value = "";
-    actualizarEstadoCobro();
-
-    if (!$("montoRecibido").disabled) {
-        $("montoRecibido").value = importeFormato(totales.total, monedaActual());
-        calcularVuelto();
-    }
-
-    abrirCobroModal();
-    setTimeout(() => {
-        if ($("montoRecibido").disabled) {
-            $("formaPago").focus();
-        } else {
-            $("montoRecibido").focus();
-            $("montoRecibido").select();
-        }
-    }, 60);
+        subtitulo: `${$("clienteNombre").value.trim() || $("clienteRuc").value.trim() || "Sin cliente"} · ${$("nroComprobante").value.trim() || ""}`.trim(),
+        conceptoDefault: $("observacion")?.value?.trim?.() || "",
+        contraparteDefault: $("clienteNombre").value.trim() || "",
+        onConfirmar: (medios) => confirmarCobroVenta(medios)
+    });
 }
 
+// Venta a CRÉDITO: abre el componente Condiciones de Crédito (mismo modal que Compra a crédito).
 function prepararCreditoVenta() {
     const totales = calcularTotales();
-    ventaPendienteCobro = {
-        fecha: $("fecha").value,
-        condicion: $("condicion").value,
+    detalleCredito.abrir({
+        total: totales.total,
         moneda: monedaActual(),
-        sucursalId: $("sucursalId").value,
-        comprobanteId: $("comprobanteId").value,
-        nroComprobante: $("nroComprobante").value.trim(),
-        clienteId: selectedClienteActual?.id ?? null,
-        clienteRuc: $("clienteRuc").value.trim(),
-        clienteNombre: $("clienteNombre").value.trim(),
-        observacion: $("observacion")?.value?.trim?.() || "",
-        detalle: [...detalle],
-        totales
-    };
-
-    $("creditoCliente").textContent = ventaPendienteCobro.clienteNombre || ventaPendienteCobro.clienteRuc || "Sin cliente";
-    $("creditoComprobante").textContent = ventaPendienteCobro.nroComprobante || "-";
-    $("creditoTotal").textContent = importeFormato(totales.total, monedaActual());
-    $("creditoForm").reset();
-    $("cantidadCuotas").value = "1";
-    $("entregaInicial").value = importeFormato(0, monedaActual());
-    $("observacionCredito").value = "";
-    actualizarSaldoCredito();
-
-    abrirCreditoModal();
-    setTimeout(() => {
-        $("cantidadCuotas").focus();
-        $("cantidadCuotas").select();
-    }, 60);
+        entidadLabel: "Cliente",
+        entidadNombre: $("clienteNombre").value.trim() || $("clienteRuc").value.trim(),
+        comprobante: $("nroComprobante").value.trim(),
+        totalLabel: "Total de la factura",
+        onConfirmar: ({ cuotas, entrega }) => confirmarCreditoVenta(cuotas, entrega)
+    });
 }
 
-function confirmarCobroVenta() {
-    if (!ventaPendienteCobro) {
-        return;
-    }
-
-    const formaPago = $("formaPago").value;
-    const total = ventaPendienteCobro.totales.total;
-    const recibido = $("montoRecibido").disabled ? total : calcularNumeroCobro($("montoRecibido").value);
-
-    if (formaPago === "EFECTIVO" && recibido < total) {
-        showWarningToast("Cobro incompleto", "El monto recibido no puede ser menor al total de la factura.", 2500);
-        $("montoRecibido").focus();
-        return;
-    }
-
+function confirmarCobroVenta(medios) {
+    if (!Array.isArray(medios) || !medios.length) return;
     const payload = construirDocumentoPayload({ doccuotas: 0 });
+    payload.medios = medios.map((m) => ({
+        dmforma: m.forma,
+        dmimporte: m.importe,
+        cbaid: m.cbaid || null,
+        referencia: m.referencia || null,
+        contraparte: m.contraparte || null,
+        chbanid: m.chbanid || null,
+        chnumero: m.chnumero || null,
+        chcuenta: m.chcuenta || null,
+        chlibrador: m.chlibrador || null,
+        chlibruc: m.chlibruc || null,
+        chdiferido: !!m.chdiferido,
+        chfecemi: m.chfecemi || null,
+        chfecpago: m.chfecpago || null
+    }));
     void emitirDocumento(payload, "Factura emitida con número").then(() => {
-        cerrarCobroModal();
+        detalleCobro.cerrar();
         limpiarVenta();
         irListaFacturas();
     }).catch((error) => {
@@ -742,37 +691,13 @@ function confirmarCobroVenta() {
     });
 }
 
-function confirmarCreditoVenta() {
-    if (!ventaPendienteCobro) {
-        return;
-    }
-
-    if (!validarCampos($("creditoForm"))) {
-        showWarningToast("Campos incompletos", "Define al menos la cantidad de cuotas para continuar.", 2500);
-        return;
-    }
-
-    const total = ventaPendienteCobro.totales.total;
-    const cantidadCuotas = Number($("cantidadCuotas").value || 0);
-    const entregaInicial = calcularNumeroCobro($("entregaInicial").value);
-
-    if (!Number.isInteger(cantidadCuotas) || cantidadCuotas <= 0) {
-        showWarningToast("Cuotas inválidas", "La cantidad de cuotas debe ser mayor a cero.", 2500);
-        $("cantidadCuotas").focus();
-        return;
-    }
-
-    if (entregaInicial < 0 || entregaInicial > total) {
-        showWarningToast("Entrega inválida", "La entrega inicial no puede ser mayor al total de la factura.", 2500);
-        $("entregaInicial").focus();
-        return;
-    }
-
-    const saldoFinanciado = Math.max(total - entregaInicial, 0);
-
+// Recibe cuotas + entrega ya validadas por el componente y emite la factura a crédito.
+function confirmarCreditoVenta(cantidadCuotas, entregaInicial) {
+    if (!Number.isInteger(cantidadCuotas) || cantidadCuotas <= 0) return;
     const payload = construirDocumentoPayload({ doccuotas: cantidadCuotas });
+    payload.docentrega = entregaInicial || 0;   // el backend reparte (total - entrega) en las cuotas
     void emitirDocumento(payload, "Factura a crédito emitida con número").then(() => {
-        cerrarCreditoModal();
+        detalleCredito.cerrar();
         limpiarVenta();
         irListaFacturas();
     }).catch((error) => {
@@ -855,7 +780,7 @@ function agregarItem() {
     }
 
     const producto = selectedProductoActual;
-    const cantidad = Number($("cantidad").value);
+    const cantidad = quitarFormatoCantidad($("cantidad").value) || 0;
     const precio = Number(selectedProductoActual?.precio || 0);
 
     if (!producto || cantidad <= 0 || !precio) {
@@ -908,7 +833,7 @@ function editarItem(index) {
     };
     $("codigo").value = String(selectedProductoActual.id ?? "");
     $("producto").value = item.descripcion;
-    $("cantidad").value = item.cantidad;
+    $("cantidad").value = cantidadFormato(item.cantidad);
     renderPrecioOptions(selectedProductoActual.precioOpciones);
     $("btnAgregarItem").innerHTML = '<i class="fa-regular fa-pen-to-square"></i> Modificar';
     $("cantidad").focus();
@@ -931,7 +856,7 @@ function limpiarVenta() {
     limpiarDetalleForm();
     renderDetalle();
     dataRequiredClear();
-    void cargarSucursalesVenta().then(() => actualizarTimbradoSeleccionado());
+    void cargarSucursalesVenta().then(() => { aplicarCajaUsuario(); actualizarTimbradoSeleccionado(); });
     $("clienteRuc").focus();
 }
 
@@ -991,16 +916,80 @@ async function cargarSucursalesVenta() {
     }
 }
 
+// Carga la caja asignada al usuario logueado (o null si no tiene).
+async function cargarCajaUsuario() {
+    try {
+        const r = await getData(miCaja, "Caja");
+        cajaUsuario = (r.success && r.data) ? r.data : null;
+    } catch (e) { console.error(e); cajaUsuario = null; }
+}
+
+// Si el usuario tiene caja asignada, fuerza su sucursal (establecimiento) y bloquea el select; el
+// punto de expedición lo aplica timbradoDisponible. Sin caja: la sucursal queda editable (como antes).
+function aplicarCajaUsuario() {
+    const select = $("sucursalId");
+    if (!cajaUsuario) { select.style.pointerEvents = ""; select.tabIndex = 0; select.title = ""; return; }
+    const estab = String(cajaUsuario.cajsucest || "").trim();
+    const opt = Array.from(select.options).find((o) => String(o.value).trim() === estab);
+    if (opt) select.value = opt.value;
+    select.style.pointerEvents = "none";
+    select.tabIndex = -1;
+    select.title = `Caja asignada: ${cajaUsuario.cajnombre || ""} (${estab}-${cajaUsuario.cajpuntoexp})`;
+}
+
+// Configuración operativa del depósito: si la empresa fuerza un depósito por defecto en venta,
+// se usa ese y el select queda oculto; en caso contrario se muestra el select para elegir.
+async function cargarDepositoVenta() {
+    const [empresaResp, depsResp] = await Promise.all([
+        postData(listEmpresa, { texto: "", limit: 1, offset: 0 }, "Empresa"),
+        postData(listDeposito, { texto: "", limit: 0, offset: 0 }, "Depósito")
+    ]);
+    const empresa = empresaResp.success ? (empresaResp.objectsList?.[0] || null) : null;
+    const deps = depsResp.success ? (depsResp.objectsList || []) : [];
+
+    depositoForzadoVenta = (empresa?.usar_deposito_default_venta && empresa?.deposito_default_id)
+        ? Number(empresa.deposito_default_id)
+        : null;
+
+    const wrap = $("depositoVentaWrap");
+    const select = $("depositoVenta");
+    select.innerHTML = deps.map((d) => `<option value="${d.depid}">${d.depnom}</option>`).join("");
+
+    if (depositoForzadoVenta) {
+        wrap.hidden = true;
+    } else {
+        wrap.hidden = false;
+        if (select.options.length > 0) select.selectedIndex = 0;
+    }
+}
+
+// Depósito efectivo de la venta: el forzado por la empresa, o el elegido en el select.
+function depositoVentaActual() {
+    if (depositoForzadoVenta) return depositoForzadoVenta;
+    const val = Number($("depositoVenta").value || 0);
+    return val > 0 ? val : null;
+}
+
 async function init() {
     $("fecha").value = hoy();
     $("clienteNombre").readOnly = true;
     $("producto").readOnly = true;
+    // Tipos de documento desde la tabla tipo_documento (activos), en vez de opciones fijas.
+    $("comprobanteId").innerHTML = await cargaOptionsTiposDocumento();
     await cargarSucursalesVenta();
+    await cargarCajaUsuario();
+    aplicarCajaUsuario();
     await cargarTimbradosVenta();
+    await cargarDepositoVenta();
     actualizarTimbradoSeleccionado();
     formatearImportes(monedaActual());
+    formatearCantidades();
     Enter();
     renderDetalle();
+
+    // Si se abrió desde "Facturar" un pedido, precargar cliente/ítems/moneda/depósito.
+    const pedidoParam = Number(new URLSearchParams(window.location.search).get("pedido") || 0);
+    if (pedidoParam) await precargarPedido(pedidoParam);
 
     $("clienteRuc").addEventListener("input", handleClienteRucInput);
     $("clienteRuc").addEventListener("keydown", handleClienteRucEnter, true);
@@ -1030,29 +1019,11 @@ async function init() {
     $("sucursalId").addEventListener("change", actualizarTimbradoSeleccionado);
     $("comprobanteId").addEventListener("change", actualizarTimbradoSeleccionado);
 
-    $("entregaInicial").addEventListener("input", actualizarSaldoCredito);
-    $("formaPago").addEventListener("change", actualizarEstadoCobro);
-    $("montoRecibido").addEventListener("input", calcularVuelto);
-    $("btnCloseCobroModal").addEventListener("click", cerrarCobroModal);
-    $("btnCancelCobro").addEventListener("click", cerrarCobroModal);
-    $("btnConfirmarCobro").addEventListener("click", confirmarCobroVenta);
-    $("cobroModal").addEventListener("click", (event) => {
-        if (event.target === $("cobroModal")) {
-            cerrarCobroModal();
-        }
-    });
-    $("btnCloseCreditoModal").addEventListener("click", cerrarCreditoModal);
-    $("btnCancelCredito").addEventListener("click", cerrarCreditoModal);
-    $("btnConfirmarCredito").addEventListener("click", confirmarCreditoVenta);
-    $("creditoModal").addEventListener("click", (event) => {
-        if (event.target === $("creditoModal")) {
-            cerrarCreditoModal();
-        }
-    });
-
     $("btnAgregarItem").addEventListener("click", agregarItem);
     $("btnCancel").addEventListener("click", limpiarVenta);
     $("btnGuardar").addEventListener("click", guardarVenta);
+
+    $("fecha").focus();
 }
 
 void init();

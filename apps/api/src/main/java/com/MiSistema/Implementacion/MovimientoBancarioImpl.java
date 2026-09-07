@@ -192,6 +192,15 @@ public class MovimientoBancarioImpl implements MovimientoBancarioService {
         }
     }
 
+    @Override
+    public void eliminarInterno(Connection conn, long mbaid) throws SQLException {
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "DELETE FROM public.movimiento_bancario WHERE mbaid = ?")) {
+            stmt.setLong(1, mbaid);
+            stmt.executeUpdate();
+        }
+    }
+
     /**
      * Anula un movimiento vigente. El trigger propaga la anulación a la contrapartida del traspaso.
      * Solo se permiten movimientos de origen MANUAL o TRASPASO: los generados por instrumentos
@@ -221,6 +230,16 @@ public class MovimientoBancarioImpl implements MovimientoBancarioService {
                 return ResponseBuilder.error("Este movimiento proviene de " + origenLegible(origen) +
                         " y no puede anularse desde el libro. Gestionalo desde su módulo.", HttpStatus.BAD_REQUEST);
             }
+            // Un movimiento conciliado no puede anularse: quedó emparejado con una línea del extracto.
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "SELECT 1 FROM public.conciliacion_vinculo WHERE covmbaid = ? LIMIT 1")) {
+                stmt.setLong(1, id);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (rs.next()) return ResponseBuilder.error(
+                            "El movimiento está conciliado y no puede anularse. Quitá primero el vínculo de conciliación (con el extracto abierto).",
+                            HttpStatus.BAD_REQUEST);
+                }
+            }
             try (PreparedStatement stmt = conn.prepareStatement("UPDATE public.movimiento_bancario SET " +
                     "mbaestado = 'ANULADO', mbamotanul = ?, mbafecanul = NOW() " +
                     "WHERE mbaid = ? AND mbaestado = 'VIGENTE';")) {
@@ -234,6 +253,126 @@ public class MovimientoBancarioImpl implements MovimientoBancarioService {
         } catch (SQLException e) {
             log.error("SQLException anulando movimiento: ", e);
             throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * Modifica un movimiento MANUAL vigente y no conciliado. Los generados por instrumentos
+     * (cheques, órdenes, cobranzas) y los traspasos no se editan desde el libro. El trigger
+     * tg_movimiento_valida valida los campos (p. ej. exige referencia si el tipo la requiere).
+     */
+    @Override
+    public ResponseEntity<DefaultResponse<MovimientoBancario>> actualizar(MovimientoBancario mov) {
+        if (mov.getMbaid() <= 0) return ResponseBuilder.error("Movimiento inválido.", HttpStatus.BAD_REQUEST);
+        if (mov.getMbatipo() == null || mov.getMbafecha() == null || mov.getMbaimporte() == null
+                || mov.getMbaimporte().signum() <= 0 || mov.getMbaconcepto() == null || mov.getMbaconcepto().isBlank()) {
+            return ResponseBuilder.error("Datos incompletos: tipo, fecha, importe (>0) y concepto son obligatorios.", HttpStatus.BAD_REQUEST);
+        }
+        Connection conn = null;
+        try {
+            conn = dsManager.getDataSource();
+            conn.setAutoCommit(false);
+
+            String origen, estado;
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "SELECT mbaorigen, mbaestado FROM public.movimiento_bancario WHERE mbaid = ? FOR UPDATE")) {
+                stmt.setLong(1, mov.getMbaid());
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (!rs.next()) { conn.rollback(); return ResponseBuilder.error("Movimiento no encontrado.", HttpStatus.BAD_REQUEST); }
+                    origen = rs.getString("mbaorigen");
+                    estado = rs.getString("mbaestado");
+                }
+            }
+            if (!"MANUAL".equals(origen)) {
+                conn.rollback();
+                return ResponseBuilder.error("Solo se pueden modificar movimientos manuales. Este proviene de " +
+                        origenLegible(origen) + ".", HttpStatus.BAD_REQUEST);
+            }
+            if (!"VIGENTE".equals(estado)) {
+                conn.rollback();
+                return ResponseBuilder.error("No se puede modificar un movimiento anulado.", HttpStatus.BAD_REQUEST);
+            }
+            if (estaConciliado(conn, mov.getMbaid())) {
+                conn.rollback();
+                return ResponseBuilder.error("El movimiento está conciliado y no puede modificarse. Quitá primero el vínculo de conciliación.", HttpStatus.BAD_REQUEST);
+            }
+
+            try (PreparedStatement stmt = conn.prepareStatement("UPDATE public.movimiento_bancario SET " +
+                    "mbatipo = ?, mbafecha = ?, mbaimporte = ?, mbaconcepto = ?, mbarefext = ?, " +
+                    "mbacontrapar = ?, mbacontraruc = ?, mbaobserva = ? " +
+                    "WHERE mbaid = ? AND mbaorigen = 'MANUAL' AND mbaestado = 'VIGENTE';")) {
+                stmt.setString(1, mov.getMbatipo());
+                stmt.setDate(2, Date.valueOf(mov.getMbafecha()));
+                stmt.setBigDecimal(3, mov.getMbaimporte());
+                stmt.setString(4, mov.getMbaconcepto());
+                stmt.setString(5, blankToNull(mov.getMbarefext()));
+                stmt.setString(6, blankToNull(mov.getMbacontrapar()));
+                stmt.setString(7, blankToNull(mov.getMbacontraruc()));
+                stmt.setString(8, blankToNull(mov.getMbaobserva()));
+                stmt.setLong(9, mov.getMbaid());
+                if (stmt.executeUpdate() == 0) { conn.rollback(); return ResponseBuilder.error("No se pudo modificar el movimiento.", HttpStatus.BAD_REQUEST); }
+            }
+            conn.commit();
+            mov.setMbaorigen("MANUAL");
+            mov.setMbaestado("VIGENTE");
+            return ResponseBuilder.ok(mov);
+        } catch (SQLException e) {
+            rollback(conn);
+            log.error("SQLException modificando movimiento: ", e);
+            return ResponseBuilder.error("Error al modificar el movimiento: " + e.getMessage(), HttpStatus.BAD_REQUEST);
+        } finally {
+            close(conn);
+        }
+    }
+
+    /** Elimina físicamente un movimiento MANUAL no conciliado. */
+    @Override
+    public ResponseEntity<DefaultResponse<String>> eliminar(long id) {
+        Connection conn = null;
+        try {
+            conn = dsManager.getDataSource();
+            conn.setAutoCommit(false);
+
+            String origen;
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "SELECT mbaorigen FROM public.movimiento_bancario WHERE mbaid = ? FOR UPDATE")) {
+                stmt.setLong(1, id);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (!rs.next()) { conn.rollback(); return ResponseBuilder.error("Movimiento no encontrado.", HttpStatus.BAD_REQUEST); }
+                    origen = rs.getString("mbaorigen");
+                }
+            }
+            if (!"MANUAL".equals(origen)) {
+                conn.rollback();
+                return ResponseBuilder.error("Solo se pueden eliminar movimientos manuales. Este proviene de " +
+                        origenLegible(origen) + ".", HttpStatus.BAD_REQUEST);
+            }
+            if (estaConciliado(conn, id)) {
+                conn.rollback();
+                return ResponseBuilder.error("El movimiento está conciliado y no puede eliminarse. Quitá primero el vínculo de conciliación.", HttpStatus.BAD_REQUEST);
+            }
+            try (PreparedStatement stmt = conn.prepareStatement(
+                    "DELETE FROM public.movimiento_bancario WHERE mbaid = ? AND mbaorigen = 'MANUAL';")) {
+                stmt.setLong(1, id);
+                if (stmt.executeUpdate() == 0) { conn.rollback(); return ResponseBuilder.error("No se pudo eliminar el movimiento.", HttpStatus.BAD_REQUEST); }
+            }
+            conn.commit();
+            return ResponseBuilder.ok("Movimiento eliminado.");
+        } catch (SQLException e) {
+            rollback(conn);
+            log.error("SQLException eliminando movimiento: ", e);
+            return ResponseBuilder.error("Error al eliminar el movimiento: " + e.getMessage(), HttpStatus.BAD_REQUEST);
+        } finally {
+            close(conn);
+        }
+    }
+
+    // ¿El movimiento está emparejado con una línea del extracto (conciliado)?
+    private boolean estaConciliado(Connection conn, long mbaid) throws SQLException {
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "SELECT 1 FROM public.conciliacion_vinculo WHERE covmbaid = ? LIMIT 1")) {
+            stmt.setLong(1, mbaid);
+            try (ResultSet rs = stmt.executeQuery()) { return rs.next(); }
         }
     }
 

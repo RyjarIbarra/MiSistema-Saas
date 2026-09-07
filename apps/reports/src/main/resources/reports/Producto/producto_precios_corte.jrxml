@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport name="producto_precios_corte" language="java" pageWidth="595" pageHeight="842"
+              whenNoDataType="AllSectionsNoDetail" columnWidth="555"
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20"
+              uuid="c4000000-0000-0000-0000-000000000000">
+
+    <parameter name="filtroTexto" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+    </parameter>
+    <parameter name="filtroActivo" forPrompting="false" class="java.lang.Boolean">
+        <defaultValueExpression><![CDATA[null]]></defaultValueExpression>
+    </parameter>
+
+    <field name="proid" class="java.lang.Long"/>
+    <field name="gtin" class="java.lang.String"/>
+    <field name="prodesc" class="java.lang.String"/>
+    <field name="tipoPrecio" class="java.lang.String"/>
+    <field name="moneda" class="java.lang.String"/>
+    <field name="precio" class="java.lang.Double"/>
+
+    <!-- Corte por producto: cada producto es una cabecera de grupo (gris neutro),
+         seguida de la cabecera de columnas (se repite en cada corte). -->
+    <group name="grupoProducto" reprintHeaderOnEachPage="true">
+        <expression><![CDATA[$F{prodesc}]]></expression>
+        <groupHeader>
+            <band height="43">
+                <element kind="rectangle" uuid="c4000000-0000-0000-0000-000000000050" x="-3" y="3" width="561" height="18"
+                         forecolor="#6B7280" backcolor="#6B7280" mode="Opaque"/>
+                <element kind="textField" uuid="c4000000-0000-0000-0000-000000000051" x="6" y="3" width="549" height="18"
+                         bold="true" forecolor="#FFFFFF" vTextAlign="Middle" blankWhenNull="true">
+                    <expression><![CDATA[($F{gtin} != null && !$F{gtin}.isEmpty() ? $F{gtin} + "  ·  " : "") + $F{prodesc}]]></expression>
+                </element>
+
+                <element kind="rectangle" uuid="c4000000-0000-0000-0000-000000000052" x="-3" y="23" width="561" height="19"
+                         forecolor="#E5E7EB" backcolor="#E5E7EB" mode="Opaque"/>
+                <element kind="staticText" uuid="c4000000-0000-0000-0000-000000000053" x="12" y="23" width="280" height="19" bold="true" forecolor="#334155" vTextAlign="Middle">
+                    <text><![CDATA[Tipo Precio]]></text>
+                </element>
+                <element kind="staticText" uuid="c4000000-0000-0000-0000-000000000054" x="292" y="23" width="90" height="19" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Center">
+                    <text><![CDATA[Moneda]]></text>
+                </element>
+                <element kind="staticText" uuid="c4000000-0000-0000-0000-000000000055" x="382" y="23" width="173" height="19" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right">
+                    <text><![CDATA[Precio]]></text>
+                </element>
+            </band>
+        </groupHeader>
+    </group>
+
+    <title height="64">
+        <element kind="textField" uuid="c4000000-0000-0000-0000-00000000000a"
+                 x="205" y="0" width="350" height="14" fontSize="8.0" blankWhenNull="true" hTextAlign="Right">
+            <expression><![CDATA["Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss").format(new java.util.Date())]]></expression>
+        </element>
+        <element kind="staticText" uuid="c4000000-0000-0000-0000-000000000001"
+                 x="0" y="16" width="555" height="30" fontSize="18.0" bold="true" hTextAlign="Center">
+            <text><![CDATA[Listado de Productos con Precios]]></text>
+        </element>
+        <element kind="textField" uuid="c4000000-0000-0000-0000-000000000002"
+                 x="0" y="48" width="555" height="15" fontSize="9.0" italic="true"
+                 blankWhenNull="true" hTextAlign="Center">
+            <expression><![CDATA[
+                "Filtros:" +
+                ($P{filtroTexto} == null || $P{filtroTexto}.isEmpty() ? " (sin busqueda)" : " busqueda='" + $P{filtroTexto} + "'") +
+                " | Activo=" + ($P{filtroActivo} == null ? "todos" : ($P{filtroActivo} ? "solo activos" : "solo inactivos"))
+            ]]></expression>
+        </element>
+    </title>
+
+    <detail>
+        <band height="16">
+            <element kind="textField" uuid="c4000000-0000-0000-0000-000000000020" x="12" y="0" width="280" height="16" blankWhenNull="true">
+                <expression><![CDATA[$F{tipoPrecio}]]></expression>
+            </element>
+            <element kind="textField" uuid="c4000000-0000-0000-0000-000000000021" x="292" y="0" width="90" height="16" blankWhenNull="true" hTextAlign="Center">
+                <expression><![CDATA[$F{moneda}]]></expression>
+            </element>
+            <element kind="textField" uuid="c4000000-0000-0000-0000-000000000022" x="382" y="0" width="173" height="16" hTextAlign="Right">
+                <expression><![CDATA[String.format("%,.0f", $F{precio})]]></expression>
+            </element>
+        </band>
+    </detail>
+
+    <pageFooter height="20">
+        <element kind="line" uuid="c4000000-0000-0000-0000-000000000030" x="0" y="0" width="555" height="1"/>
+        <element kind="textField" uuid="c4000000-0000-0000-0000-000000000031" x="0" y="4" width="513" height="15" fontSize="8.0" hTextAlign="Right">
+            <expression><![CDATA["Pagina " + $V{PAGE_NUMBER} + " / "]]></expression>
+        </element>
+        <element kind="textField" uuid="c4000000-0000-0000-0000-000000000032" x="513" y="4" width="42" height="15" fontSize="8.0" evaluationTime="Report" hTextAlign="Left">
+            <expression><![CDATA[" " + $V{PAGE_NUMBER}]]></expression>
+        </element>
+    </pageFooter>
+
+    <noData height="30">
+        <element kind="staticText" uuid="c4000000-0000-0000-0000-000000000040" x="0" y="10" width="555" height="20" italic="true" hTextAlign="Center">
+            <text><![CDATA[Sin precios de productos para los filtros seleccionados.]]></text>
+        </element>
+    </noData>
+</jasperReport>

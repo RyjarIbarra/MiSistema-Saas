@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport name="banco_libro_movimiento" language="java" pageWidth="595" pageHeight="842"
+              whenNoDataType="AllSectionsNoDetail" columnWidth="555"
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20"
+              uuid="b1000000-0000-0000-0000-000000000000">
+
+    <parameter name="empresaRazon" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+    </parameter>
+    <parameter name="empresaRuc" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+    </parameter>
+    <parameter name="cuentaInfo" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+    </parameter>
+    <parameter name="rangoInfo" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+    </parameter>
+    <parameter name="saldoAnterior" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA["0"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="totalDebito" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA["0"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="totalCredito" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA["0"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="saldoFinal" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA["0"]]></defaultValueExpression>
+    </parameter>
+
+    <field name="fecha" class="java.lang.String"/>
+    <field name="referencia" class="java.lang.String"/>
+    <field name="tipo" class="java.lang.String"/>
+    <field name="concepto" class="java.lang.String"/>
+    <field name="debito" class="java.lang.String"/>
+    <field name="credito" class="java.lang.String"/>
+    <field name="saldo" class="java.lang.String"/>
+
+    <title height="112">
+        <element kind="textField" uuid="b1000000-0000-0000-0000-000000000007"
+                 x="0" y="0" width="350" height="15" fontSize="11.0" bold="true" blankWhenNull="true" vTextAlign="Middle">
+            <expression><![CDATA[$P{empresaRazon}]]></expression>
+        </element>
+        <element kind="textField" uuid="b1000000-0000-0000-0000-000000000008"
+                 x="0" y="15" width="350" height="13" fontSize="8.5" blankWhenNull="true" forecolor="#334155">
+            <expression><![CDATA[$P{empresaRuc}]]></expression>
+        </element>
+        <element kind="textField" uuid="b1000000-0000-0000-0000-00000000000a"
+                 x="205" y="1" width="350" height="14" fontSize="8.0" blankWhenNull="true" hTextAlign="Right">
+            <expression><![CDATA["Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss").format(new java.util.Date())]]></expression>
+        </element>
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000001"
+                 x="0" y="32" width="555" height="26" fontSize="18.0" bold="true" hTextAlign="Center">
+            <text><![CDATA[Libro de Movimientos Bancarios]]></text>
+        </element>
+        <element kind="textField" uuid="b1000000-0000-0000-0000-000000000002"
+                 x="0" y="60" width="555" height="15" fontSize="10.0" bold="true"
+                 blankWhenNull="true" hTextAlign="Center">
+            <expression><![CDATA[$P{cuentaInfo}]]></expression>
+        </element>
+        <element kind="textField" uuid="b1000000-0000-0000-0000-000000000003"
+                 x="0" y="75" width="555" height="14" fontSize="9.0" italic="true"
+                 blankWhenNull="true" hTextAlign="Center">
+            <expression><![CDATA[$P{rangoInfo}]]></expression>
+        </element>
+        <element kind="rectangle" uuid="b1000000-0000-0000-0000-000000000004" x="0" y="93" width="555" height="18"
+                 forecolor="#EEF2FF" backcolor="#EEF2FF" mode="Opaque"/>
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000005" x="6" y="93" width="200" height="18"
+                 bold="true" forecolor="#334155" vTextAlign="Middle"><text><![CDATA[Saldo anterior]]></text></element>
+        <element kind="textField" uuid="b1000000-0000-0000-0000-000000000006" x="480" y="93" width="69" height="18"
+                 bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right" blankWhenNull="true">
+            <expression><![CDATA[$P{saldoAnterior}]]></expression>
+        </element>
+    </title>
+
+    <columnHeader height="20">
+        <element kind="rectangle" uuid="b1000000-0000-0000-0000-000000000010" x="0" y="1" width="555" height="18"
+                 forecolor="#E5E7EB" backcolor="#E5E7EB" mode="Opaque"/>
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000011" x="4" y="1" width="51" height="18" bold="true" forecolor="#334155" vTextAlign="Middle"><text><![CDATA[Fecha]]></text></element>
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000012" x="55" y="1" width="75" height="18" bold="true" forecolor="#334155" vTextAlign="Middle"><text><![CDATA[Referencia]]></text></element>
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000013" x="130" y="1" width="85" height="18" bold="true" forecolor="#334155" vTextAlign="Middle"><text><![CDATA[Tipo]]></text></element>
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000014" x="215" y="1" width="120" height="18" bold="true" forecolor="#334155" vTextAlign="Middle"><text><![CDATA[Concepto]]></text></element>
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000015" x="335" y="1" width="70" height="18" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right"><text><![CDATA[Débito]]></text></element>
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000016" x="405" y="1" width="75" height="18" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right"><text><![CDATA[Crédito]]></text></element>
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000017" x="480" y="1" width="75" height="18" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right"><text><![CDATA[Saldo]]></text></element>
+    </columnHeader>
+
+    <detail>
+        <band height="16">
+            <element kind="textField" uuid="b1000000-0000-0000-0000-000000000021" x="4" y="0" width="51" height="16" fontSize="8.0" blankWhenNull="true"><expression><![CDATA[$F{fecha}]]></expression></element>
+            <element kind="textField" uuid="b1000000-0000-0000-0000-000000000022" x="55" y="0" width="75" height="16" fontSize="8.0" blankWhenNull="true"><expression><![CDATA[$F{referencia}]]></expression></element>
+            <element kind="textField" uuid="b1000000-0000-0000-0000-000000000023" x="130" y="0" width="85" height="16" fontSize="8.0" blankWhenNull="true"><expression><![CDATA[$F{tipo}]]></expression></element>
+            <element kind="textField" uuid="b1000000-0000-0000-0000-000000000024" x="215" y="0" width="120" height="16" fontSize="8.0" blankWhenNull="true"><expression><![CDATA[$F{concepto}]]></expression></element>
+            <element kind="textField" uuid="b1000000-0000-0000-0000-000000000025" x="335" y="0" width="70" height="16" fontSize="8.0" hTextAlign="Right" forecolor="#B91C1C" blankWhenNull="true"><expression><![CDATA[$F{debito}]]></expression></element>
+            <element kind="textField" uuid="b1000000-0000-0000-0000-000000000026" x="405" y="0" width="75" height="16" fontSize="8.0" hTextAlign="Right" forecolor="#15803D" blankWhenNull="true"><expression><![CDATA[$F{credito}]]></expression></element>
+            <element kind="textField" uuid="b1000000-0000-0000-0000-000000000027" x="480" y="0" width="75" height="16" fontSize="8.0" hTextAlign="Right" bold="true" blankWhenNull="true"><expression><![CDATA[$F{saldo}]]></expression></element>
+            <element kind="line" uuid="b1000000-0000-0000-0000-000000000028" x="0" y="15" width="555" height="1" forecolor="#EEEEEE"/>
+        </band>
+    </detail>
+
+    <summary height="52">
+        <element kind="line" uuid="b1000000-0000-0000-0000-000000000030" x="0" y="4" width="555" height="1" forecolor="#9CA3AF"/>
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000031" x="180" y="8" width="90" height="16" fontSize="9.0" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right"><text><![CDATA[Totales:]]></text></element>
+        <element kind="textField" uuid="b1000000-0000-0000-0000-000000000032" x="335" y="8" width="70" height="16" fontSize="9.0" bold="true" forecolor="#B91C1C" vTextAlign="Middle" hTextAlign="Right" blankWhenNull="true"><expression><![CDATA[$P{totalDebito}]]></expression></element>
+        <element kind="textField" uuid="b1000000-0000-0000-0000-000000000033" x="405" y="8" width="75" height="16" fontSize="9.0" bold="true" forecolor="#15803D" vTextAlign="Middle" hTextAlign="Right" blankWhenNull="true"><expression><![CDATA[$P{totalCredito}]]></expression></element>
+        <element kind="rectangle" uuid="b1000000-0000-0000-0000-000000000034" x="335" y="28" width="220" height="20" forecolor="#334155" backcolor="#334155" mode="Opaque"/>
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000035" x="341" y="28" width="80" height="20" fontSize="10.0" bold="true" forecolor="#FFFFFF" vTextAlign="Middle"><text><![CDATA[Saldo final]]></text></element>
+        <element kind="textField" uuid="b1000000-0000-0000-0000-000000000036" x="421" y="28" width="128" height="20" fontSize="11.0" bold="true" forecolor="#FFFFFF" vTextAlign="Middle" hTextAlign="Right" blankWhenNull="true"><expression><![CDATA[$P{saldoFinal}]]></expression></element>
+    </summary>
+
+    <pageFooter height="20">
+        <element kind="line" uuid="b1000000-0000-0000-0000-000000000040" x="0" y="0" width="555" height="1"/>
+        <element kind="textField" uuid="b1000000-0000-0000-0000-000000000041"
+                 x="0" y="4" width="513" height="15" fontSize="8.0" hTextAlign="Right">
+            <expression><![CDATA["Pagina " + $V{PAGE_NUMBER} + " / "]]></expression>
+        </element>
+        <element kind="textField" uuid="b1000000-0000-0000-0000-000000000042"
+                 x="513" y="4" width="42" height="15" fontSize="8.0" evaluationTime="Report" hTextAlign="Left">
+            <expression><![CDATA[" " + $V{PAGE_NUMBER}]]></expression>
+        </element>
+    </pageFooter>
+
+    <noData height="30">
+        <element kind="staticText" uuid="b1000000-0000-0000-0000-000000000050"
+                 x="0" y="10" width="555" height="20" italic="true" hTextAlign="Center">
+            <text><![CDATA[No hay movimientos para los filtros seleccionados.]]></text>
+        </element>
+    </noData>
+</jasperReport>

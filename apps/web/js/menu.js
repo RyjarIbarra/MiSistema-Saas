@@ -3,6 +3,7 @@ import { cleanupLoader, hideLoader, showLoader } from "./loader.js";
 import { getRoute, registerMenuRoutes } from "./routes.js";
 const $ = (id) => document.getElementById(id);
 var currentPath = 'dashboard/dashboard';
+var activeKey = null;   // key del menú actualmente activo (para redibujar el breadcrumb tras navegación interna del iframe)
 const SIDEBAR_STATE_KEY = 'sidebarState';
 const MOBILE_BREAKPOINT = 768;
 const SIDEBAR_TRANSITION_MS = 300;
@@ -242,6 +243,7 @@ function renderBreadcrumb(key) {
 }
 
 function navigateTo(key) {
+    activeKey = key;
     renderBreadcrumb(key);
 
     var submenuLinks = document.querySelectorAll('.option');
@@ -487,6 +489,20 @@ async function loadView(route) {
     }
 }
 
+// Carga una vista por su key de menú (marca la opción como activa) admitiendo una query extra.
+// Pensado para que una página dentro del iframe pida navegar a otra opción del menú como si se
+// hubiera hecho click en ella (p. ej. "Facturar" un pedido → opción "Nueva Factura").
+function loadViewByKey(key, extraQuery = "") {
+    const route = getRoute(key);
+    if (!route) {
+        return false;
+    }
+    loadView({ ...route, path: route.path + (extraQuery || "") });
+    return true;
+}
+// Expuesto al iframe (mismo origen) para navegación entre opciones del menú.
+window.MenuNav = { loadViewByKey };
+
 function aplicarEstiloScrollIframe(iframe) {
     const iframeDoc = iframe?.contentDocument;
     if (!iframeDoc) {
@@ -540,6 +556,15 @@ document.addEventListener('click', () => {
 
 document.getElementById('iframeLayout').addEventListener('load', function () {
     aplicarEstiloScrollIframe(this);
+    // Si el formulario navega por su cuenta (window.location.href dentro del iframe), el nuevo
+    // documento queda con el #breadcrumb vacío: lo redibujamos con la key del menú activa.
+    // Si la página ya llenó su propio breadcrumb (p. ej. "Nueva Compra"), no lo pisamos.
+    if (activeKey) {
+        try {
+            const bc = this.contentDocument?.getElementById('breadcrumb');
+            if (bc && bc.children.length === 0) renderBreadcrumb(activeKey);
+        } catch (e) { /* el iframe puede aún no tener #breadcrumb */ }
+    }
     this.contentDocument?.addEventListener('click', () => {
         profileDropdown.classList.remove('show');
         userProfile.classList.remove('open');
@@ -574,3 +599,20 @@ document.getElementById('btnLogout').addEventListener('click', () => {
 document.getElementById('btnCambiarPassword').addEventListener('click', () => {
     abrirCambiarPassword();
 });
+
+// Barrido de toasts huérfanos: los formularios corren en un iframe y algunos navegan por su
+// cuenta (window.location.href), matando el realm que agendó el auto-cierre. Este intervalo vive
+// en el documento padre (siempre vivo) y cierra cualquier toast que ya venció su duración.
+setInterval(() => {
+    const ahora = Date.now();
+    document.querySelectorAll('.toast-personalizado').forEach((t) => {
+        const born = Number(t.dataset.born || 0);
+        const dur = Number(t.dataset.duration || 5000);
+        if (born && dur > 0 && (ahora - born) > (dur + 600)) {
+            t.remove();
+        }
+    });
+    document.querySelectorAll('.toast-container').forEach((c) => {
+        if (!c.children.length) c.remove();
+    });
+}, 1000);

@@ -1,4 +1,4 @@
-import { calcularFilasVisibles, Enter, dataRequiredClear, formatearFecha, textoConElipsis, validarCampos, ICON_EDITAR, ICON_ELIMINAR } from "../../../js/utilidades.js";
+import { calcularFilasVisibles, Enter, dataRequiredClear, formatearFecha, textoConElipsis, validarCampos, ICON_EDITAR, ICON_ELIMINAR, formatearCantidades, configurarCantidad, quitarFormatoCantidad, cantidadFormato, importeFormato, quitarFormato, formatearImportes } from "../../../js/utilidades.js";
 import { showSuccessToast, showWarningToast } from "../../../js/toast.js";
 import ModalProducto from "../../componente/ModalProducto.js";
 import { getByIdAjusteStock, InsertAjusteStock, listAjusteStock, listDeposito } from "../../../js/apiEndpoints.js";
@@ -31,11 +31,7 @@ function hoy() {
 }
 
 function formatCantidad(value) {
-    const number = Number(value || 0);
-    if (Number.isInteger(number)) {
-        return String(number);
-    }
-    return number.toFixed(2).replace(/\.?0+$/, "");
+    return cantidadFormato(value);   // formato de cantidad compartido (es-PY, hasta 3 decimales)
 }
 
 async function cargarDepositos() {
@@ -67,7 +63,6 @@ function limpiarProductoSeleccionado({ keepCodigo = false } = {}) {
     selectedProductoActual = null;
     $("producto").value = "";
     $("productoId").value = "";
-    $("stockActual").value = "";
     if (!keepCodigo) {
         $("codigo").value = "";
     }
@@ -92,7 +87,8 @@ function aplicarProductoSeleccionado(producto) {
     $("producto").value = selectedProductoActual.descripcion;
     $("productoId").value = String(selectedProductoActual.id ?? "");
     $("codigo").value = String(selectedProductoActual.id ?? "");
-    $("stockActual").value = formatCantidad(selectedProductoActual.stock);
+    // Ajusta la cantidad según la unidad del producto (0 decimales = enteros, bloquea la coma).
+    configurarCantidad($("cantidad"), producto.decimales ?? 3);
     $("cantidad").focus();
 }
 
@@ -300,7 +296,7 @@ function renderDetalle() {
     if (!detalle.length) {
         body.innerHTML = `
             <tr>
-                <td colspan="7">
+                <td colspan="6">
                     <div class="ajuste-empty" style="min-height: 200px;">
                         <div>
                             <i class="fa-solid fa-layer-group"></i>
@@ -325,9 +321,8 @@ function renderDetalle() {
                     ${item.tipoMovimiento === "ENTRADA" ? "ENTRADA" : "SALIDA"}
                 </span>
             </td>
-            <td data-label="Stock actual" class="text-right">${formatCantidad(item.stockActual)}</td>
             <td data-label="Cantidad" class="text-right">${formatCantidad(item.cantidad)}</td>
-            <td data-label="Stock resultante" class="text-right">${formatCantidad(item.stockResultante)}</td>
+            <td data-label="Costo" class="text-right">${item.tipoMovimiento === "ENTRADA" && item.costo != null ? importeFormato(item.costo, "PYG") : "-"}</td>
             <td data-label="Acciones">${modoFormulario === "VER" ? "" : `
                 <div class="action-buttons">
                     <button class="btn-icon" tipo-btn="editarItem" data-index="${index}" title="Editar">
@@ -386,8 +381,17 @@ function limpiarDetalleForm() {
     editIndex = null;
     limpiarProductoSeleccionado();
     $("tipoMovimiento").value = "ENTRADA";
+    $("costoAjuste").value = "";
+    actualizarEstadoCosto();
     $("btnAgregarItem").innerHTML = '<i class="fa-solid fa-plus"></i> Agregar';
     dataRequiredClear();
+}
+
+// El costo solo se habilita para entradas; en salidas se deshabilita y limpia.
+function actualizarEstadoCosto() {
+    const esEntrada = $("tipoMovimiento").value === "ENTRADA";
+    $("costoAjuste").disabled = !esEntrada;
+    if (!esEntrada) $("costoAjuste").value = "";
 }
 
 function limpiarAjuste() {
@@ -415,7 +419,8 @@ function cargarDetalleAjuste(data) {
         tipoMovimiento: item.tipoMovimiento,
         stockActual: Number(item.stockActual || 0),
         cantidad: Number(item.cantidad || 0),
-        stockResultante: Number(item.stockResultante || 0)
+        stockResultante: Number(item.stockResultante || 0),
+        costo: item.costo != null ? Number(item.costo) : null
     }));
 
     editIndex = null;
@@ -459,8 +464,12 @@ function agregarItem() {
     }
 
     const producto = getProductoSeleccionado();
-    const cantidad = Number($("cantidad").value);
+    const cantidad = quitarFormatoCantidad($("cantidad").value) || 0;
     const tipoMovimiento = $("tipoMovimiento").value;
+    // El costo solo aplica a entradas; en salidas se ignora.
+    const costo = tipoMovimiento === "ENTRADA"
+        ? (quitarFormato($("costoAjuste").value, "PYG") || null)
+        : null;
 
     if (!validarCantidad(producto, cantidad, tipoMovimiento)) {
         return;
@@ -483,7 +492,8 @@ function agregarItem() {
         tipoMovimiento,
         stockActual: producto.stock,
         cantidad,
-        stockResultante
+        stockResultante,
+        costo
     };
 
     if (editIndex !== null) detalle[editIndex] = item;
@@ -508,8 +518,9 @@ function editarItem(index) {
     $("productoId").value = String(item.productoId);
     $("codigo").value = String(item.productoId ?? "");
     $("tipoMovimiento").value = item.tipoMovimiento;
-    $("stockActual").value = formatCantidad(item.stockActual);
-    $("cantidad").value = item.cantidad;
+    $("cantidad").value = cantidadFormato(item.cantidad);
+    actualizarEstadoCosto();
+    $("costoAjuste").value = (item.tipoMovimiento === "ENTRADA" && item.costo != null) ? importeFormato(item.costo, "PYG") : "";
     $("btnAgregarItem").innerHTML = '<i class="fa-regular fa-pen-to-square"></i> Modificar';
     $("cantidad").focus();
 }
@@ -546,7 +557,8 @@ async function guardarAjuste() {
             tipoMovimiento: item.tipoMovimiento,
             cantidad: Number(item.cantidad),
             stockActual: Number(item.stockActual || 0),
-            stockResultante: Number(item.stockResultante || 0)
+            stockResultante: Number(item.stockResultante || 0),
+            costo: (item.tipoMovimiento === "ENTRADA" && item.costo != null) ? Number(item.costo) : null
         }))
     };
 
@@ -604,6 +616,9 @@ async function init() {
         renderListaAjustes([]);
     }
     cargarProductos();
+    formatearCantidades();   // formateo de cantidad (decimales siempre)
+    formatearImportes("PYG"); // formateo del costo (importe por moneda)
+    actualizarEstadoCosto();  // habilita el costo solo si el tipo es ENTRADA
     Enter();
     renderDetalle();
 
@@ -613,6 +628,7 @@ async function init() {
     $("codigo").addEventListener("input", handleCodigoInput);
     $("codigo").addEventListener("keydown", handleCodigoEnter, true);
     $("producto").addEventListener("click", () => openProductoBusquedaModal($("producto").value.trim() || $("codigo").value.trim()));
+    $("tipoMovimiento").addEventListener("change", actualizarEstadoCosto);
     $("btnAgregarItem").addEventListener("click", agregarItem);
     $("ajusteBtnpagPrimero").addEventListener("click", async () => await firstPage());
     $("ajusteBtnpagAnterior").addEventListener("click", async () => await previousPage());

@@ -52,10 +52,7 @@
                             </div>      
                             <div class="col-2" style="padding-right: unset;">
                                 <label for="comprobanteId">Tipo Documento *</label>
-                                <select id="comprobanteId" class="form-select input-estilizado" data-required="true">
-                                    <option value="FAC">Factura</option>
-                                    <option value="NCR">Nota de Crédito</option>
-                                </select>
+                                <select id="comprobanteId" class="form-select input-estilizado" data-required="true"></select>
                             </div>                                                  
                             <div class="col-2" style="padding-right: unset;">
                                 <label for="nroComprobante">Nro. Comprobante</label>
@@ -88,7 +85,11 @@
                                     <option value="PYG">Guarani</option>
                                     <option value="USD">Dolar</option>
                                 </select>
-                            </div>                             
+                            </div>
+                            <div class="col-2" id="depositoVentaWrap" hidden>
+                                <label for="depositoVenta">Depósito *</label>
+                                <select id="depositoVenta" class="form-select input-estilizado"></select>
+                            </div>
                         </div>
                         <!-- <div class="row">
                             <div class="col-2" style="padding-right: unset;">
@@ -140,7 +141,7 @@
                     </div>
                     <div>
                         <label for="cantidad">Cantidad *</label>
-                        <input type="text" id="cantidad" class="form-control input-estilizado" data-required="true" autocomplete="off">
+                        <input type="text" id="cantidad" class="form-control input-estilizado" data-required="true" data-cantidad autocomplete="off">
                     </div>
                     <div>
                         <label for="precio">Precio *</label>
@@ -202,114 +203,7 @@
             </div>
         </section>
 
-        <div id="cobroModal" class="modal">
-            <div class="modal-content modal-content-cobro">
-                <div class="modal-header">
-                    <h2 class="tituloform">Cobro de Factura</h2>
-                    <button type="button" id="btnCloseCobroModal" class="modal-close">×</button>
-                </div>
-                <div class="modal-body">
-                    <div class="cobro-resumen">
-                        <div class="cobro-resumen-item">
-                            <span>Cliente</span>
-                            <strong id="cobroCliente">-</strong>
-                        </div>
-                        <div class="cobro-resumen-item">
-                            <span>Comprobante</span>
-                            <strong id="cobroComprobante">-</strong>
-                        </div>
-                        <div class="cobro-resumen-item cobro-resumen-total">
-                            <span>Total a cobrar</span>
-                            <strong id="cobroTotal">0</strong>
-                        </div>
-                    </div>
 
-                    <form id="cobroForm">
-                        <div class="row mb-2">
-                            <div class="col-4">
-                                <label for="formaPago">Forma de pago *</label>
-                                <select id="formaPago" class="form-select input-estilizado" data-required="true">
-                                    <option value="EFECTIVO">Efectivo</option>
-                                    <option value="TARJETA">Tarjeta</option>
-                                    <option value="TRANSFERENCIA">Transferencia</option>
-                                    <option value="CREDITO">Crédito</option>
-                                </select>
-                            </div>
-                            <div class="col-4">
-                                <label for="montoRecibido">Monto recibido *</label>
-                                <input type="text" id="montoRecibido" class="form-control input-estilizado" data-importe autocomplete="off" data-required="true">
-                            </div>
-                            <div class="col-4">
-                                <label for="vuelto">Vuelto</label>
-                                <input type="text" id="vuelto" class="form-control input-estilizado" readonly>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-12">
-                                <label for="observacionCobro">Observación</label>
-                                <textarea id="observacionCobro" class="form-control input-estilizado" rows="3" placeholder="Detalle del cobro, referencia o nota interna"></textarea>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" id="btnCancelCobro" class="btn btn-secondary">Cancelar</button>
-                    <button type="button" id="btnConfirmarCobro" class="btn btn-primary">Confirmar cobro</button>
-                </div>
-            </div>
-        </div>
-
-        <div id="creditoModal" class="modal">
-            <div class="modal-content modal-content-cobro">
-                <div class="modal-header">
-                    <h2 class="tituloform">Condiciones de Crédito</h2>
-                    <button type="button" id="btnCloseCreditoModal" class="modal-close">×</button>
-                </div>
-                <div class="modal-body">
-                    <div class="cobro-resumen">
-                        <div class="cobro-resumen-item">
-                            <span>Cliente</span>
-                            <strong id="creditoCliente">-</strong>
-                        </div>
-                        <div class="cobro-resumen-item">
-                            <span>Comprobante</span>
-                            <strong id="creditoComprobante">-</strong>
-                        </div>
-                        <div class="cobro-resumen-item cobro-resumen-total">
-                            <span>Total de la factura</span>
-                            <strong id="creditoTotal">0</strong>
-                        </div>
-                    </div>
-
-                    <form id="creditoForm">
-                        <div class="row mb-2">
-                            <div class="col-4">
-                                <label for="cantidadCuotas">Cantidad de cuotas *</label>
-                                <input type="number" id="cantidadCuotas" class="form-control input-estilizado" min="1" step="1" data-required="true" autocomplete="off">
-                            </div>
-                            <div class="col-4">
-                                <label for="entregaInicial">Entrega inicial</label>
-                                <input type="text" id="entregaInicial" class="form-control input-estilizado" data-importe autocomplete="off">
-                            </div>
-                            <div class="col-4">
-                                <label for="saldoFinanciado">Saldo financiado</label>
-                                <input type="text" id="saldoFinanciado" class="form-control input-estilizado" readonly>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-12">
-                                <label for="observacionCredito">Observación</label>
-                                <textarea id="observacionCredito" class="form-control input-estilizado" rows="3" placeholder="Acuerdo de cuotas, vencimiento o nota interna"></textarea>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" id="btnCancelCredito" class="btn btn-secondary">Cancelar</button>
-                    <button type="button" id="btnConfirmarCredito" class="btn btn-primary">Confirmar crédito</button>
-                </div>
-            </div>
-        </div>
         
     </div>
 

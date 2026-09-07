@@ -8,4 +8,7 @@ public interface ProductoReporteService {
     ResponseEntity<byte[]> detallePdf(ProductoReporteRequest req);
     ResponseEntity<byte[]> preciosPdf(ProductoReporteRequest req);
     ResponseEntity<byte[]> stockPdf(ProductoReporteRequest req);
+    ResponseEntity<byte[]> costosPdf(ProductoReporteRequest req);
+    ResponseEntity<byte[]> margenesPdf(ProductoReporteRequest req);
+    ResponseEntity<byte[]> movimientosPdf(ProductoReporteRequest req);
 }

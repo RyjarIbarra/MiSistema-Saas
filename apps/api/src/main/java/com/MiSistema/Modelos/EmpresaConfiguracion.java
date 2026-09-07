@@ -51,6 +51,10 @@ public class EmpresaConfiguracion {
     private Integer tipo_transaccion;
     private Integer tipo_impuesto;
 
+    // Configuración operativa
+    private Long deposito_default_id;              // depósito por defecto (deposito.depid), nullable
+    private boolean usar_deposito_default_venta;   // si TRUE, la venta usa el depósito por defecto sin pedirlo
+
     // Control
     private String estado;
     private LocalDate fecha_inicio_actividades;

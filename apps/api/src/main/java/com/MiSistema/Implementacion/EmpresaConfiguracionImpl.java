@@ -86,8 +86,8 @@ public class EmpresaConfiguracionImpl implements EmpresaConfiguracionService {
                     "telefono, email, sitio_web, logo_ruta, " +
                     "es_facturador_electronico, ambiente_sifen, codigo_seguridad_contribuyente, " +
                     "moneda_default, iva_incluido_default, estado, fecha_inicio_actividades, " +
-                    "tipo_transaccion, tipo_impuesto) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+                    "tipo_transaccion, tipo_impuesto, deposito_default_id, usar_deposito_default_venta) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
                     PreparedStatement.RETURN_GENERATED_KEYS)
             ) {
                 bindEmpresa(stmt, empresa);
@@ -132,7 +132,7 @@ public class EmpresaConfiguracionImpl implements EmpresaConfiguracionService {
                     "telefono=?, email=?, sitio_web=?, logo_ruta=?, " +
                     "es_facturador_electronico=?, ambiente_sifen=?, codigo_seguridad_contribuyente=?, " +
                     "moneda_default=?, iva_incluido_default=?, estado=?, fecha_inicio_actividades=?, " +
-                    "tipo_transaccion=?, tipo_impuesto=?, " +
+                    "tipo_transaccion=?, tipo_impuesto=?, deposito_default_id=?, usar_deposito_default_venta=?, " +
                     "updated_at=CURRENT_TIMESTAMP " +
                     "WHERE id=?;")
             ) {
@@ -184,6 +184,20 @@ public class EmpresaConfiguracionImpl implements EmpresaConfiguracionService {
         } finally {
             close(conn);
         }
+    }
+
+    @Override
+    public Long depositoVentaDefault(Connection conn) throws SQLException {
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "SELECT deposito_default_id FROM public.empresa_configuracion " +
+                "WHERE usar_deposito_default_venta = TRUE AND deposito_default_id IS NOT NULL " +
+                "ORDER BY id LIMIT 1");
+             ResultSet rs = stmt.executeQuery()) {
+            if (rs.next()) {
+                return (Long) rs.getObject("deposito_default_id");
+            }
+        }
+        return null;
     }
 
     // ---------- Actividades económicas (hijas) ----------
@@ -299,6 +313,8 @@ public class EmpresaConfiguracionImpl implements EmpresaConfiguracionService {
         stmt.setDate(i++, e.getFecha_inicio_actividades() != null ? Date.valueOf(e.getFecha_inicio_actividades()) : null);
         stmt.setObject(i++, e.getTipo_transaccion());
         stmt.setObject(i++, e.getTipo_impuesto());
+        stmt.setObject(i++, e.getDeposito_default_id());
+        stmt.setBoolean(i++, e.isUsar_deposito_default_venta());
         return i;
     }
 
@@ -330,6 +346,8 @@ public class EmpresaConfiguracionImpl implements EmpresaConfiguracionService {
         e.setIva_incluido_default(rs.getBoolean("iva_incluido_default"));
         e.setTipo_transaccion((Integer) rs.getObject("tipo_transaccion"));
         e.setTipo_impuesto((Integer) rs.getObject("tipo_impuesto"));
+        e.setDeposito_default_id((Long) rs.getObject("deposito_default_id"));
+        e.setUsar_deposito_default_venta(rs.getBoolean("usar_deposito_default_venta"));
         e.setEstado(rs.getString("estado"));
         Date fia = rs.getDate("fecha_inicio_actividades");
         e.setFecha_inicio_actividades(fia != null ? fia.toLocalDate() : null);

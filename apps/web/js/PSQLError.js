@@ -158,11 +158,40 @@ export function manejarErrorAPI(error, entidad = 'Registro') {
     return errorDuplicado.isNoExist;
   }
   
+  // Fallback: mostrar el mensaje REAL que devolvió el backend (validaciones de negocio y
+  // errores de los triggers de la base), no un genérico. Solo se usa el genérico si el error
+  // es técnico/de red (fetch caído, respuesta sin JSON, etc.).
+  const mensajeReal = extraerMensajeBackend(error);
   showWarningToast(
-    'Error en la operación',
-    'Ocurrió un error al procesar la solicitud. Por favor intente nuevamente.',
+    'No se pudo completar la operación',
+    (mensajeReal && mensajeReal.length > 3 && !esErrorTecnico(mensajeReal))
+      ? mensajeReal
+      : 'Ocurrió un error al procesar la solicitud. Por favor intente nuevamente.',
     5000
   );
-  
+
   return null;
+}
+
+/**
+ * Extrae el mensaje legible que devolvió el backend, quitando el prefijo "Error en la petición ..."
+ * y el ruido de PostgreSQL (líneas Where/Detail/Context y el prefijo "ERROR:").
+ * @param {Error} error
+ * @returns {string}
+ */
+function extraerMensajeBackend(error) {
+  let msg = error?.message || String(error ?? "");
+  msg = msg.replace(/^Error en la petici[oó]n\s+[A-Z]+\s+\S+:\s*/, ""); // prefijo del apiService
+  msg = msg.split("\n")[0].trim();                                       // solo la 1ª línea (sin Where/Detail)
+  msg = msg.replace(/^ERROR:\s*/i, "").trim();                           // prefijo del servidor
+  return msg;
+}
+
+/**
+ * ¿El mensaje corresponde a un error técnico/de red (no a una validación de negocio)?
+ * @param {string} msg
+ * @returns {boolean}
+ */
+function esErrorTecnico(msg) {
+  return /failed to fetch|networkerror|load failed|unexpected end of json|json\.parse|<!doctype|<html|fetch/i.test(msg);
 }

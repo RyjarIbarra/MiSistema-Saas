@@ -17,6 +17,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -238,7 +240,7 @@ public class ProductoImpl implements ProductoService {
         String texto = filtro.getTexto() != null ? filtro.getTexto() : "";
 
         String sql = """
-        SELECT p.proid, p.gtin, p.prodesc AS producto, COALESCE(s.cantidad, 0) AS cantidad,\s
+        SELECT p.proid, p.gtin, p.prodesc AS producto, COALESCE(s.cantidad, 0) AS cantidad, u.um_decimales,\s
         case when p.tipo_producto = 2 then 'SERV' else concat(trim_scale(COALESCE(s.cantidad, 0)::numeric)::text, ' ', u.abreviatura) end AS stock_format\s
         FROM producto p\s
         JOIN unidad_medida u ON p.unidad = u.codigo\s
@@ -278,6 +280,7 @@ public class ProductoImpl implements ProductoService {
                     v.setProducto(rs.getString("producto"));
                     v.setCantidad(rs.getDouble("cantidad"));
                     v.setStock_format(rs.getString("stock_format"));
+                    v.setUm_decimales(rs.getInt("um_decimales"));
                     arrayList.add(v);
                 }
             }
@@ -343,5 +346,69 @@ public class ProductoImpl implements ProductoService {
             log.error("SQLException: ", e);
             throw new RuntimeException(e);
         }
+    }
+
+    // ---------------- Costeo (llamado desde CompraImpl al confirmar una compra) ----------------
+    @Override
+    public void actualizarCostoPorCompra(Connection conn, long proid, BigDecimal cantidadComprada, BigDecimal costoCompra) throws SQLException {
+        if (costoCompra == null || cantidadComprada == null || cantidadComprada.signum() <= 0) return;
+
+        // Stock previo total del producto (suma de todos los depósitos), ANTES de esta compra.
+        BigDecimal stockPrevio = BigDecimal.ZERO;
+        try (PreparedStatement st = conn.prepareStatement(
+                "SELECT COALESCE(SUM(cantidad), 0) AS stk FROM public.stock WHERE id_producto = ?")) {
+            st.setLong(1, proid);
+            try (ResultSet rs = st.executeQuery()) {
+                if (rs.next()) stockPrevio = rs.getBigDecimal("stk");
+            }
+        }
+
+        // Costo promedio previo del producto.
+        BigDecimal promPrevio = BigDecimal.ZERO;
+        try (PreparedStatement st = conn.prepareStatement(
+                "SELECT costo_promedio FROM public.producto WHERE proid = ?")) {
+            st.setLong(1, proid);
+            try (ResultSet rs = st.executeQuery()) {
+                if (rs.next()) promPrevio = rs.getBigDecimal("costo_promedio");
+            }
+        }
+        if (promPrevio == null) promPrevio = BigDecimal.ZERO;
+
+        // CMP = (stockPrevio * promPrevio + cantComprada * costoCompra) / (stockPrevio + cantComprada).
+        // Si no hay stock previo (0 o negativo), el promedio arranca en el costo de esta compra.
+        BigDecimal nuevoProm;
+        BigDecimal baseTotal = stockPrevio.add(cantidadComprada);
+        if (stockPrevio.signum() <= 0 || baseTotal.signum() <= 0) {
+            nuevoProm = costoCompra;
+        } else {
+            nuevoProm = stockPrevio.multiply(promPrevio)
+                    .add(cantidadComprada.multiply(costoCompra))
+                    .divide(baseTotal, 4, RoundingMode.HALF_UP);
+        }
+        nuevoProm = nuevoProm.setScale(4, RoundingMode.HALF_UP);
+        BigDecimal nuevoUltimo = costoCompra.setScale(4, RoundingMode.HALF_UP);
+
+        try (PreparedStatement up = conn.prepareStatement(
+                "UPDATE public.producto SET costo_ultimo = ?, costo_promedio = ? WHERE proid = ?")) {
+            up.setBigDecimal(1, nuevoUltimo);
+            up.setBigDecimal(2, nuevoProm);
+            up.setLong(3, proid);
+            up.executeUpdate();
+        }
+    }
+
+    @Override
+    public BigDecimal costoPromedioActual(Connection conn, long proid) throws SQLException {
+        try (PreparedStatement st = conn.prepareStatement(
+                "SELECT costo_promedio FROM public.producto WHERE proid = ?")) {
+            st.setLong(1, proid);
+            try (ResultSet rs = st.executeQuery()) {
+                if (rs.next()) {
+                    BigDecimal v = rs.getBigDecimal("costo_promedio");
+                    if (v != null) return v;
+                }
+            }
+        }
+        return BigDecimal.ZERO;
     }
 }

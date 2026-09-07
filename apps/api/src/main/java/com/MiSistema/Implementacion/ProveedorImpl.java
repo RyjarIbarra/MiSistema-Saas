@@ -86,6 +86,60 @@ public class ProveedorImpl implements ProveedorService {
     }
 
     @Override
+    public ResponseEntity<DefaultResponse<Proveedor>> buscarPorRuc(String ruc) {
+        // Compara la parte anterior al '-' (número de RUC) en ambos lados, así funciona
+        // con o sin dígito verificador. Devuelve ok(vacío) si no existe (sin ser error).
+        String sql = "SELECT * FROM public.proveedor " +
+                "WHERE split_part(trim(prvruc), '-', 1) = split_part(trim(?), '-', 1) " +
+                "ORDER BY prvid LIMIT 1";
+        try (Connection conn = dsManager.getDataSource();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, ruc != null ? ruc.trim() : "");
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return ResponseBuilder.ok(mapRow(rs));
+                }
+            }
+        } catch (SQLException e) {
+            log.error("SQLException buscarPorRuc: ", e);
+            throw new RuntimeException(e);
+        }
+        return ResponseBuilder.ok(new java.util.ArrayList<>(), 0);
+    }
+
+    @Override
+    public long resolverProveedorId(Connection conn, String ruc, String razon) throws SQLException {
+        if (ruc == null || ruc.isBlank()) throw new SQLException("Falta el RUC del proveedor.");
+        String rucTrim = ruc.trim();
+
+        // 1) ¿Existe? (ignora el dígito verificador)
+        try (PreparedStatement st = conn.prepareStatement(
+                "SELECT prvid FROM public.proveedor " +
+                "WHERE split_part(trim(prvruc), '-', 1) = split_part(?, '-', 1) ORDER BY prvid LIMIT 1")) {
+            st.setString(1, rucTrim);
+            try (ResultSet rs = st.executeQuery()) {
+                if (rs.next()) return rs.getLong("prvid");
+            }
+        }
+
+        // 2) No existe → crear con datos mínimos (RUC con DV -> tipo_documento 9).
+        int tipoDoc = rucTrim.contains("-") ? 9 : 1;
+        try (PreparedStatement st = conn.prepareStatement(
+                "INSERT INTO public.proveedor (prvrazon, prvruc, prv_contrib, prv_naturaleza, tipo_documento) " +
+                "VALUES (?, ?, ?, ?, ?) RETURNING prvid")) {
+            st.setString(1, (razon != null && !razon.isBlank()) ? razon.trim() : "Sin nombre");
+            st.setString(2, rucTrim);
+            st.setInt(3, 2);   // 2 = jurídica (default; editable luego)
+            st.setInt(4, 1);   // 1 = contribuyente (tiene RUC)
+            st.setInt(5, tipoDoc);
+            try (ResultSet rs = st.executeQuery()) {
+                rs.next();
+                return rs.getLong("prvid");
+            }
+        }
+    }
+
+    @Override
     public ResponseEntity<DefaultResponse<Proveedor>> insert(Proveedor proveedor) {
         try (Connection conn = dsManager.getDataSource();
              PreparedStatement stmt = conn.prepareStatement("INSERT INTO public.proveedor(" +

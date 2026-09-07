@@ -21,6 +21,11 @@ public class ProveedorController {
         return proveedorService.list(filtro);
     }
 
+    @GetMapping("/buscarPorRuc")
+    public ResponseEntity<DefaultResponse<Proveedor>> buscarPorRuc(@RequestParam(name = "ruc", defaultValue = "") String ruc) {
+        return proveedorService.buscarPorRuc(ruc);
+    }
+
     @GetMapping("/getById")
     public ResponseEntity<DefaultResponse<Proveedor>> getById(@RequestParam(name = "id", defaultValue = "0" ) long id) {
         return proveedorService.getById(id);

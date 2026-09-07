@@ -37,7 +37,22 @@ El formateo por moneda (PYG sin decimales; otras con 2 decimales y coma) se acti
 `formatearImportes(moneda)` y se envía el número crudo con `quitarFormato(valor, moneda)`.
 Para mostrar un importe guardado, `importeFormato(valor, moneda)`.
 
-## 4. Cards con pestañas de alto fijo
+## 4. Checkboxes (tildes): clase `.checkbox-field`
+
+Todo checkbox (tilde) de la UI usa la clase **`.checkbox-field`** en el `<label>` que lo
+envuelve, con el texto dentro de un `<span>` (ver `css/style.css`). Da el estilo unificado:
+`accent-color` en el color principal, alineación y tamaño consistentes, hover.
+
+```html
+<label class="checkbox-field">
+    <input type="checkbox" id="miCheck">
+    <span>Etiqueta</span>
+</label>
+```
+
+**Prohibido** estilar checkboxes con estilos inline sueltos; siempre `.checkbox-field`.
+
+## 5. Cards con pestañas de alto fijo
 
 Las pantallas con pestañas que deben tener alto fijo según el viewport (Datos Maestros,
 Cheques) usan la clase `maestros-card`/`cheques-card` sobre `tim-card` (ver `css/style.css`):

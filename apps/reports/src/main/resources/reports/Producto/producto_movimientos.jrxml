@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport name="producto_movimientos" language="java" pageWidth="842" pageHeight="595"
+              orientation="Landscape" whenNoDataType="AllSectionsNoDetail" columnWidth="802"
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20"
+              uuid="b3000000-0000-0000-0000-000000000000">
+
+    <parameter name="filtroTexto" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+    </parameter>
+    <parameter name="filtroDesde" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+    </parameter>
+    <parameter name="filtroHasta" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+    </parameter>
+    <parameter name="filtroTipo" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA["Todos"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="filtroOrigen" forPrompting="false" class="java.lang.String">
+        <defaultValueExpression><![CDATA["Todos"]]></defaultValueExpression>
+    </parameter>
+
+    <field name="fecha" class="java.lang.String"/>
+    <field name="producto" class="java.lang.String"/>
+    <field name="deposito" class="java.lang.String"/>
+    <field name="origen" class="java.lang.String"/>
+    <field name="tipo" class="java.lang.String"/>
+    <field name="cantidad" class="java.lang.String"/>
+    <field name="costoUnitario" class="java.lang.String"/>
+    <field name="costoTotal" class="java.lang.String"/>
+
+    <!-- Corte por producto: cada producto es una cabecera de grupo (gris neutro),
+         seguida de la cabecera de columnas del detalle (se repite en cada corte). -->
+    <group name="grupoProducto" reprintHeaderOnEachPage="true">
+        <expression><![CDATA[$F{producto}]]></expression>
+        <groupHeader>
+            <band height="43">
+                <!-- Barra del producto -->
+                <element kind="rectangle" uuid="b3000000-0000-0000-0000-000000000050" x="-3" y="3" width="808" height="18"
+                         forecolor="#6B7280" backcolor="#6B7280" mode="Opaque"/>
+                <element kind="textField" uuid="b3000000-0000-0000-0000-000000000051" x="6" y="3" width="796" height="18"
+                         bold="true" forecolor="#FFFFFF" vTextAlign="Middle" blankWhenNull="true">
+                    <expression><![CDATA[$F{producto}]]></expression>
+                </element>
+
+                <!-- Cabecera de columnas del detalle -->
+                <element kind="rectangle" uuid="b3000000-0000-0000-0000-000000000052" x="-3" y="23" width="808" height="19"
+                         forecolor="#E5E7EB" backcolor="#E5E7EB" mode="Opaque"/>
+                <element kind="staticText" uuid="b3000000-0000-0000-0000-000000000053" x="12" y="23" width="118" height="19" bold="true" forecolor="#334155" vTextAlign="Middle">
+                    <text><![CDATA[Fecha]]></text>
+                </element>
+                <element kind="staticText" uuid="b3000000-0000-0000-0000-000000000054" x="130" y="23" width="150" height="19" bold="true" forecolor="#334155" vTextAlign="Middle">
+                    <text><![CDATA[Deposito]]></text>
+                </element>
+                <element kind="staticText" uuid="b3000000-0000-0000-0000-000000000055" x="280" y="23" width="90" height="19" bold="true" forecolor="#334155" vTextAlign="Middle">
+                    <text><![CDATA[Origen]]></text>
+                </element>
+                <element kind="staticText" uuid="b3000000-0000-0000-0000-000000000056" x="370" y="23" width="70" height="19" bold="true" forecolor="#334155" vTextAlign="Middle">
+                    <text><![CDATA[Tipo]]></text>
+                </element>
+                <element kind="staticText" uuid="b3000000-0000-0000-0000-000000000057" x="440" y="23" width="100" height="19" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right">
+                    <text><![CDATA[Cantidad]]></text>
+                </element>
+                <element kind="staticText" uuid="b3000000-0000-0000-0000-000000000058" x="540" y="23" width="120" height="19" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right">
+                    <text><![CDATA[Costo unit.]]></text>
+                </element>
+                <element kind="staticText" uuid="b3000000-0000-0000-0000-000000000059" x="660" y="23" width="142" height="19" bold="true" forecolor="#334155" vTextAlign="Middle" hTextAlign="Right">
+                    <text><![CDATA[Costo total]]></text>
+                </element>
+            </band>
+        </groupHeader>
+    </group>
+
+    <title height="76">
+        <element kind="textField" uuid="b3000000-0000-0000-0000-00000000000a"
+                 x="452" y="0" width="350" height="14" fontSize="8.0" blankWhenNull="true" hTextAlign="Right">
+            <expression><![CDATA["Generado: " + new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm:ss").format(new java.util.Date())]]></expression>
+        </element>
+        <element kind="staticText" uuid="b3000000-0000-0000-0000-000000000001"
+                 x="0" y="16" width="802" height="28" fontSize="18.0" bold="true" hTextAlign="Center">
+            <text><![CDATA[Movimientos de Stock]]></text>
+        </element>
+
+        <!-- Fecha desde / hasta, apiladas a la izquierda -->
+        <element kind="textField" uuid="b3000000-0000-0000-0000-000000000003"
+                 x="0" y="48" width="260" height="12" fontSize="9.0" blankWhenNull="true">
+            <expression><![CDATA["Fecha desde: " + $P{filtroDesde}]]></expression>
+        </element>
+        <element kind="textField" uuid="b3000000-0000-0000-0000-000000000004"
+                 x="0" y="61" width="260" height="12" fontSize="9.0" blankWhenNull="true">
+            <expression><![CDATA["Fecha hasta: " + $P{filtroHasta}]]></expression>
+        </element>
+
+        <!-- Tipo / Origen, en el medio -->
+        <element kind="textField" uuid="b3000000-0000-0000-0000-000000000005"
+                 x="271" y="48" width="260" height="12" fontSize="9.0" blankWhenNull="true" hTextAlign="Center">
+            <expression><![CDATA["Tipo: " + $P{filtroTipo}]]></expression>
+        </element>
+        <element kind="textField" uuid="b3000000-0000-0000-0000-000000000006"
+                 x="271" y="61" width="260" height="12" fontSize="9.0" blankWhenNull="true" hTextAlign="Center">
+            <expression><![CDATA["Origen: " + $P{filtroOrigen}]]></expression>
+        </element>
+
+        <!-- Linea arriba de la cabecera (igual que el pie), un poco mas ancha en cada extremo -->
+        <element kind="line" uuid="b3000000-0000-0000-0000-000000000007" x="-1" y="75" width="804" height="1"/>
+    </title>
+
+    <detail>
+        <band height="16">
+            <element kind="textField" uuid="b3000000-0000-0000-0000-000000000020" x="12" y="0" width="118" height="16" blankWhenNull="true">
+                <expression><![CDATA[$F{fecha}]]></expression>
+            </element>
+            <element kind="textField" uuid="b3000000-0000-0000-0000-000000000022" x="130" y="0" width="150" height="16" blankWhenNull="true">
+                <expression><![CDATA[$F{deposito}]]></expression>
+            </element>
+            <element kind="textField" uuid="b3000000-0000-0000-0000-000000000023" x="280" y="0" width="90" height="16" blankWhenNull="true">
+                <expression><![CDATA[$F{origen}]]></expression>
+            </element>
+            <element kind="textField" uuid="b3000000-0000-0000-0000-000000000024" x="370" y="0" width="70" height="16" blankWhenNull="true">
+                <expression><![CDATA[$F{tipo}]]></expression>
+            </element>
+            <element kind="textField" uuid="b3000000-0000-0000-0000-000000000025" x="440" y="0" width="100" height="16" blankWhenNull="true" hTextAlign="Right">
+                <expression><![CDATA[$F{cantidad}]]></expression>
+            </element>
+            <element kind="textField" uuid="b3000000-0000-0000-0000-000000000026" x="540" y="0" width="120" height="16" blankWhenNull="true" hTextAlign="Right">
+                <expression><![CDATA[$F{costoUnitario}]]></expression>
+            </element>
+            <element kind="textField" uuid="b3000000-0000-0000-0000-000000000027" x="660" y="0" width="142" height="16" blankWhenNull="true" hTextAlign="Right">
+                <expression><![CDATA[$F{costoTotal}]]></expression>
+            </element>
+        </band>
+    </detail>
+
+    <pageFooter height="20">
+        <element kind="line" uuid="b3000000-0000-0000-0000-000000000030" x="0" y="0" width="802" height="1"/>
+        <element kind="textField" uuid="b3000000-0000-0000-0000-000000000031" x="0" y="4" width="760" height="15" fontSize="8.0" hTextAlign="Right">
+            <expression><![CDATA["Pagina " + $V{PAGE_NUMBER} + " / "]]></expression>
+        </element>
+        <element kind="textField" uuid="b3000000-0000-0000-0000-000000000032" x="760" y="4" width="42" height="15" fontSize="8.0" evaluationTime="Report" hTextAlign="Left">
+            <expression><![CDATA[" " + $V{PAGE_NUMBER}]]></expression>
+        </element>
+    </pageFooter>
+
+    <noData height="30">
+        <element kind="staticText" uuid="b3000000-0000-0000-0000-000000000040" x="0" y="10" width="802" height="20" italic="true" hTextAlign="Center">
+            <text><![CDATA[Sin movimientos de stock para los filtros seleccionados.]]></text>
+        </element>
+    </noData>
+</jasperReport>

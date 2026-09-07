@@ -45,6 +45,12 @@ public class CajaController {
         return cajaService.delete(sucest, puntoexp);
     }
 
+    /** Caja asignada al usuario logueado (para forzar la caja en Facturación Venta). */
+    @GetMapping("/mia")
+    public ResponseEntity<DefaultResponse<Caja>> miCaja() {
+        return cajaService.miCaja();
+    }
+
     @GetMapping("/actestado")
     public ResponseEntity<DefaultResponse<Caja>> actestado(
             @RequestParam(name = "sucest", defaultValue = "") String sucest,

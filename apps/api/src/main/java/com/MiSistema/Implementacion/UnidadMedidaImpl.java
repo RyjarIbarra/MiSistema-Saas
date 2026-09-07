@@ -129,6 +129,7 @@ public class UnidadMedidaImpl implements UnidadMedidaService {
         u.setCodigo(rs.getString("codigo"));
         u.setDescripcion(rs.getString("descripcion"));
         u.setAbreviatura(rs.getString("abreviatura"));
+        u.setUm_decimales(rs.getInt("um_decimales"));
         return u;
     }
 }

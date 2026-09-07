@@ -40,6 +40,9 @@
                     <div class="tab" data-tabnom="electronica">
                         <p>Facturación Electrónica</p>
                     </div>
+                    <div class="tab" data-tabnom="operativa">
+                        <p>Configuración Operativa</p>
+                    </div>
                 </div>
             </div>
 
@@ -270,6 +273,23 @@
                                 <select id="ciudad_descripcion" class="form-select input-estilizado" data-required="true" form="empresaForm">
                                     <option value="">Seleccionar...</option>
                                 </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-operativa" class="tab-content">
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-4">
+                                <label for="deposito_default_id" class="form-label">Depósito por defecto</label>
+                                <select id="deposito_default_id" class="form-select input-estilizado" form="empresaForm">
+                                    <option value="">Seleccionar...</option>
+                                </select>
+                                <label class="checkbox-field mt-2">
+                                    <input type="checkbox" id="usar_deposito_default_venta">
+                                    <span>Utilizar por defecto en venta</span>
+                                </label>
                             </div>
                         </div>
                     </div>

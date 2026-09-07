@@ -12,12 +12,22 @@ export const UpdateCliente = `${client}update`;
 export const DeleteCliente = `${client}delete`;
 export const getByIdCliente = `${client}getById`;
 
+const compra = `compra/`;
+export const listCompra = `${compra}list`;
+export const getByIdCompra = `${compra}getById`;
+export const crearCompra = `${compra}crear`;
+export const actualizarCompra = `${compra}actualizar`;
+export const confirmarCompra = `${compra}confirmar`;
+export const anularCompra = `${compra}anular`;
+export const eliminarCompra = `${compra}eliminar`;
+
 const proveedor = `proveedor/`;
 export const listProveedor = `${proveedor}list`;
 export const InsertProveedor = `${proveedor}insert`;
 export const UpdateProveedor = `${proveedor}update`;
 export const DeleteProveedor = `${proveedor}delete`;
 export const getByIdProveedor = `${proveedor}getById`;
+export const buscarPorRucProveedor = `${proveedor}buscarPorRuc`;
 
 const timbrado = `timbrado/`;
 export const listTimbrado = `${timbrado}list`;
@@ -37,6 +47,7 @@ export const DeleteSucursal = `${sucursal}delete`;
 const caja = `caja/`;
 export const listCaja = `${caja}list`;
 export const getByIdCaja = `${caja}getById`;
+export const miCaja = `${caja}mia`;
 export const InsertCaja = `${caja}insert`;
 export const UpdateCaja = `${caja}update`;
 export const DeleteCaja = `${caja}delete`;
@@ -87,6 +98,36 @@ export const getByIdDocumento = `${documento}getById`;
 export const InsertDocumento = `${documento}insert`;
 export const anularDocumento = `${documento}anular`;
 
+export const cuotasPendientesDocumento = `${documento}cuotasPendientes`;
+
+const recibo = `recibo/`;
+export const listRecibo = `${recibo}list`;
+export const getByIdRecibo = `${recibo}getById`;
+export const siguienteNumeroRecibo = `${recibo}siguienteNumero`;
+export const crearRecibo = `${recibo}crear`;
+export const actualizarRecibo = `${recibo}actualizar`;
+export const anularRecibo = `${recibo}anular`;
+export const eliminarRecibo = `${recibo}eliminar`;
+
+export const cuotasPendientesCompra = `compra/cuotasPendientes`;
+
+const pago = `pago/`;
+export const listPago = `${pago}list`;
+export const getByIdPago = `${pago}getById`;
+export const siguienteNumeroPago = `${pago}siguienteNumero`;
+export const crearPago = `${pago}crear`;
+export const actualizarPago = `${pago}actualizar`;
+export const anularPago = `${pago}anular`;
+export const eliminarPago = `${pago}eliminar`;
+
+const pedido = `pedido/`;
+export const listPedido = `${pedido}list`;
+export const getByIdPedido = `${pedido}getById`;
+export const crearPedido = `${pedido}crear`;
+export const actualizarPedido = `${pedido}actualizar`;
+export const anularPedido = `${pedido}anular`;
+export const eliminarPedido = `${pedido}eliminar`;
+
 // --- Módulo de Bancos ---
 const banco = `banco/`;
 export const listBanco = `${banco}list`;
@@ -112,7 +153,9 @@ export const DeleteTipoMovimiento = `${tipoMovimiento}delete`;
 const movimientoBancario = `movimiento-bancario/`;
 export const listMovimiento = `${movimientoBancario}list`;
 export const registrarMovimiento = `${movimientoBancario}registrar`;
+export const actualizarMovimiento = `${movimientoBancario}actualizar`;
 export const anularMovimiento = `${movimientoBancario}anular`;
+export const eliminarMovimiento = `${movimientoBancario}eliminar`;
 export const saldoCuenta = `${movimientoBancario}saldo`;
 
 const chequera = `chequera/`;
@@ -177,6 +220,13 @@ export const pagarOrdenPago = `${ordenPago}pagar`;
 
 const clienteReportes = `cliente/report/`;
 export const reporteClientePdf = `${clienteReportes}pdf`;
+export const reporteClienteEstadoCuentaPdf = `${clienteReportes}estado-cuenta/pdf`;
+
+const bancoReportes = `banco/report/`;
+export const reporteBancoLibroMovimientoPdf = `${bancoReportes}libro-movimiento/pdf`;
+
+const proveedorReportes = `proveedor/report/`;
+export const reporteProveedorEstadoCuentaPdf = `${proveedorReportes}estado-cuenta/pdf`;
 
 const productoReportes = `producto/report/`;
 export const reporteProductoGeneralPdf = `${productoReportes}general/pdf`;
@@ -186,6 +236,9 @@ const documentoReportes = `documento/report/`;
 export const kudePdf = `${documentoReportes}kude`; // KuDE (representación gráfica) de un documento
 export const reporteProductoPreciosPdf = `${productoReportes}precios/pdf`;
 export const reporteProductoStockPdf = `${productoReportes}stock/pdf`;
+export const reporteProductoCostosPdf = `${productoReportes}costos/pdf`;
+export const reporteProductoMargenesPdf = `${productoReportes}margenes/pdf`;
+export const reporteProductoMovimientosPdf = `${productoReportes}movimientos/pdf`;
 
 const familia = `familia/`;
 export const listFamilia = `${familia}list`;

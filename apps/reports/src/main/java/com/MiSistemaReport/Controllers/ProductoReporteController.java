@@ -33,4 +33,19 @@ public class ProductoReporteController {
     public ResponseEntity<byte[]> stock(@RequestBody(required = false) ProductoReporteRequest req) {
         return productoReporteService.stockPdf(req);
     }
+
+    @PostMapping(value = "/costos/pdf", produces = "application/pdf")
+    public ResponseEntity<byte[]> costos(@RequestBody(required = false) ProductoReporteRequest req) {
+        return productoReporteService.costosPdf(req);
+    }
+
+    @PostMapping(value = "/margenes/pdf", produces = "application/pdf")
+    public ResponseEntity<byte[]> margenes(@RequestBody(required = false) ProductoReporteRequest req) {
+        return productoReporteService.margenesPdf(req);
+    }
+
+    @PostMapping(value = "/movimientos/pdf", produces = "application/pdf")
+    public ResponseEntity<byte[]> movimientos(@RequestBody(required = false) ProductoReporteRequest req) {
+        return productoReporteService.movimientosPdf(req);
+    }
 }

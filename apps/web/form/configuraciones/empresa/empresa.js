@@ -1,6 +1,7 @@
 import {
     getByIdEmpresa,
     InsertEmpresa,
+    listDeposito,
     listEmpresa,
     UpdateEmpresa
 } from "../../../js/apiEndpoints.js";
@@ -49,6 +50,14 @@ cleanupLoader();
 configurarInputs();
 Tab();
 $("moneda_default").innerHTML = await cargaOptionsMoneda();
+await cargarDepositos();
+
+async function cargarDepositos() {
+    const response = await postData(listDeposito, { texto: "", limit: 0, offset: 0 }, "Depósito");
+    const deps = response.success ? (response.objectsList || []) : [];
+    $("deposito_default_id").innerHTML = '<option value="">Seleccionar...</option>' +
+        deps.map((d) => `<option value="${d.depid}">${d.depnom}</option>`).join("");
+}
 
 function boolValue(id) {
     return $(id).checked;
@@ -285,6 +294,8 @@ function limpiarEmpresa() {
     $("iva_incluido_default").checked = true;
     $("es_facturador_electronico").checked = false;
     $("moneda_default").value = "PYG";
+    $("deposito_default_id").value = "";
+    $("usar_deposito_default_venta").checked = false;
     $("estado").value = "ACTIVO";
     cargarUbicacionSeleccionada("", "", "");
     renderObligaciones();
@@ -364,6 +375,8 @@ function empresaPayload() {
         codigo_seguridad_contribuyente: $("codigo_seguridad_contribuyente").value.trim() || null,
         moneda_default: $("moneda_default").value || "PYG",
         iva_incluido_default: boolValue("iva_incluido_default"),
+        deposito_default_id: $("deposito_default_id").value ? numberOrZero($("deposito_default_id").value) : null,
+        usar_deposito_default_venta: boolValue("usar_deposito_default_venta"),
         estado: $("estado").value || "ACTIVO",
         fecha_inicio_actividades: $("fecha_inicio_actividades").value || null,
         obligaciones: obligacionesCache.map((item) => ({
@@ -430,6 +443,8 @@ async function cargarEmpresaById(id) {
         setVal("codigo_seguridad_contribuyente", empresa.codigo_seguridad_contribuyente);
         setVal("moneda_default", empresa.moneda_default || "PYG");
         $("iva_incluido_default").checked = empresa.iva_incluido_default !== false;
+        setVal("deposito_default_id", empresa.deposito_default_id ?? "");
+        $("usar_deposito_default_venta").checked = Boolean(empresa.usar_deposito_default_venta);
         setVal("estado", empresa.estado || "ACTIVO");
         setVal("fecha_inicio_actividades", empresa.fecha_inicio_actividades);
         setObligacionesSeleccionadas(empresa.obligaciones || []);

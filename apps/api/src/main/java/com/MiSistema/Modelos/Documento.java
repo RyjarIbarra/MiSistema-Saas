@@ -40,6 +40,7 @@ public class Documento {
     // Condición comercial
     private String doccondvta;         // C contado, R crédito
     private int doccuotas;
+    private double docentrega;         // entrega inicial en crédito (transient: para generar cuotas, no se persiste)
 
     // Moneda
     private String docmoneda;
@@ -62,6 +63,14 @@ public class Documento {
     private LocalDateTime docfecanul;
     private Integer docusuanul;
 
+    // Depósito elegido en pantalla para el movimiento de stock (no se persiste en documento;
+    // solo se usa al emitir cuando la empresa no fuerza un depósito por defecto en venta).
+    private Long docdepid;
+
+    // Pedido de origen cuando la factura se emite desde un pedido (no se persiste en documento;
+    // al emitir se marca ese pedido como FACTURADO dentro de la misma transacción).
+    private Long docpedid;
+
     // Varios y auditoría
     private String docobserva;
     private LocalDateTime doccreated;  // solo lectura
@@ -70,4 +79,10 @@ public class Documento {
 
     // Detalle
     private List<DocumentoDetalle> detalle;
+
+    // Cuotas (crédito): se generan al emitir y se leen al consultar el documento.
+    private List<DocumentoCuota> cuotas;
+
+    // Medios de cobro de una venta a CONTADO (transient: se crean los instrumentos al emitir, no se listan acá).
+    private List<DocumentoMedio> medios;
 }

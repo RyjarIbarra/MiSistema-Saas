@@ -238,7 +238,7 @@
                             <th style="text-align: center;">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody id="tablaAjustes"></tbody>
+                    <tbody id="tablaAjustes"><tr class="sm"><td>1</td></tr></tbody>
                 </table>
             </div>
 
@@ -313,15 +313,15 @@
                                 </select>
                             </div>
                             <div>
-                                <label for="stockActual" class="form-label">Stock actual</label>
-                                <input type="text" id="stockActual" class="form-control input-estilizado" disabled>
-                            </div>
-                            <div>
                                 <label for="cantidad" class="form-label">Cantidad *</label>
-                                <input type="number" id="cantidad" class="form-control input-estilizado" min="0.01" step="0.01" data-required="true">
+                                <input type="text" id="cantidad" class="form-control input-estilizado" data-cantidad data-required="true" autocomplete="off">
                             </div>
                             <div>
-                                <button type="button" class="btn btn-primary w-100" id="btnAgregarItem">
+                                <label for="costoAjuste" class="form-label">Costo</label>
+                                <input type="text" id="costoAjuste" class="form-control input-estilizado" data-importe autocomplete="off" placeholder="Solo entradas">
+                            </div>
+                            <div>
+                                <button type="button" class="btn-primary w-100" id="btnAgregarItem">
                                     <i class="fa-solid fa-plus"></i> Agregar
                                 </button>
                             </div>
@@ -334,9 +334,8 @@
                                         <th>Código</th>
                                         <th>Producto</th>
                                         <th>Tipo</th>
-                                        <th class="text-right">Stock actual</th>
                                         <th class="text-right">Cantidad</th>
-                                        <th class="text-right">Stock resultante</th>
+                                        <th class="text-right">Costo</th>
                                         <th style="text-align: center;">Acciones</th>
                                     </tr>
                                 </thead>

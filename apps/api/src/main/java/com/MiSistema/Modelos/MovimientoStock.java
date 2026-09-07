@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @AllArgsConstructor
@@ -20,4 +21,6 @@ public class MovimientoStock {
     private String documento_referencia; // ej: "Ajuste #15"
     private LocalDateTime fecha_movimiento;
     private String observaciones;
+    private BigDecimal costo_unitario;   // valorización del movimiento (IVA incluido); null = sin valorizar
+    private BigDecimal costo_total;      // cantidad * costo_unitario (se calcula al insertar)
 }

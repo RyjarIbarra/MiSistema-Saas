@@ -37,12 +37,12 @@
                 <table>
                     <thead>
                         <tr class="sm">
-                            <th>Fecha</th><th>Nº</th><th>Tipo</th><th>Concepto</th>
+                            <th>Fecha</th><th>Referencia</th><th>Tipo</th><th>Concepto</th>
                             <th class="text-end">Importe</th><th>Estado</th>
                             <th style="text-align: center;">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody id="tablaMov"></tbody>
+                    <tbody id="tablaMov"><tr class="sm"><td>1</td></tr></tbody>
                 </table>
             </div>
 
@@ -62,7 +62,7 @@
         <div id="movModal" class="modal">
             <div class="modal-content">
                 <div class="modal-header">
-                    <div class="modal-header-title"><h2 class="tituloform">Nuevo Movimiento</h2></div>
+                    <div class="modal-header-title"><h2 id="movTitulo" class="tituloform">Nuevo Movimiento</h2></div>
                     <button type="button" id="movClose" class="modal-close">×</button>
                 </div>
                 <div class="modal-body">
@@ -94,23 +94,18 @@
             </div>
         </div>
 
-        <!-- ============ MODAL ANULAR ============ -->
-        <div id="anularModal" class="modal">
+        <!-- ============ MODAL VER (DETALLE) ============ -->
+        <div id="verModal" class="modal">
             <div class="modal-content" style="max-width:460px;">
                 <div class="modal-header">
-                    <div class="modal-header-title"><h2 class="tituloform">Anular Movimiento</h2></div>
-                    <button type="button" id="anuClose" class="modal-close">×</button>
+                    <div class="modal-header-title"><h2 class="tituloform">Detalle del Movimiento</h2></div>
+                    <button type="button" id="verClose" class="modal-close">×</button>
                 </div>
                 <div class="modal-body">
-                    <p>El movimiento no se elimina: queda anulado y excluido del saldo. Indicá el motivo.</p>
-                    <form id="anularForm">
-                        <div class="row g-3 mb-2"><div class="col-12"><label for="anuMotivo">Motivo *</label>
-                            <input type="text" id="anuMotivo" class="form-control input-estilizado" maxlength="255" autocomplete="off" data-required="true"></div></div>
-                    </form>
+                    <div id="verBody"></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" id="anuCancel" class="btn btn-secondary">Cancelar</button>
-                    <button type="button" id="anuConfirmar" class="btn btn-primary">Anular</button>
+                    <button type="button" id="verCerrar" class="btn btn-secondary">Cerrar</button>
                 </div>
             </div>
         </div>

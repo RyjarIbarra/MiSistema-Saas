@@ -165,6 +165,122 @@ public class ChequePropioImpl implements ChequePropioService {
     }
 
     @Override
+    public long emitirInterno(Connection conn, ChequePropio ch) throws SQLException {
+        // Regla de diferidos: común → fecha de pago = emisión; diferido → posterior.
+        if (!ch.isChpdiferido()) {
+            ch.setChpfecpago(ch.getChpfecemi());
+        } else if (ch.getChpfecpago() == null || !ch.getChpfecpago().isAfter(ch.getChpfecemi())) {
+            throw new SQLException("Un cheque diferido requiere una fecha de pago posterior a la de emisión.");
+        }
+        int numero;
+        try (PreparedStatement stmt = conn.prepareStatement("SELECT public.fn_chequera_siguiente_numero(?)")) {
+            stmt.setLong(1, ch.getChpchqid());
+            try (ResultSet rs = stmt.executeQuery()) { rs.next(); numero = rs.getInt(1); }
+        }
+        ch.setChpnumero(numero);
+
+        MovimientoBancario mov = new MovimientoBancario();
+        mov.setMbacbaid(ch.getChpcbaid());
+        mov.setMbatipo("CHE");
+        mov.setMbafecha(ch.getChpfecpago());
+        mov.setMbaimporte(ch.getChpimporte());
+        mov.setMbaconcepto("Cheque Nº " + numero + " - " + ch.getChpconcepto());
+        mov.setMbacontrapar(ch.getChpbenefic());
+        mov.setMbacontraruc(ch.getChpbeneruc());
+        mov.setMbausucrea(ch.getChpusucrea());
+        long mbaid = movimientoService.registrarInterno(conn, mov, "CHEQUE_PROPIO");
+        ch.setChpmbaid(mbaid);
+
+        long id;
+        try (PreparedStatement stmt = conn.prepareStatement("INSERT INTO public.cheque_propio(" +
+                "chpchqid, chpcbaid, chpnumero, chpdiferido, chpfecemi, chpfecpago, chpimporte, " +
+                "chpbenefic, chpbeneruc, chpalaorden, chpcruzado, chpconcepto, chpestado, chpmbaid, chpobserva, chpusucrea) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'EMITIDO', ?, ?, ?) RETURNING chpid")) {
+            stmt.setLong(1, ch.getChpchqid());
+            stmt.setLong(2, ch.getChpcbaid());
+            stmt.setInt(3, numero);
+            stmt.setBoolean(4, ch.isChpdiferido());
+            stmt.setDate(5, Date.valueOf(ch.getChpfecemi()));
+            stmt.setDate(6, Date.valueOf(ch.getChpfecpago()));
+            stmt.setBigDecimal(7, ch.getChpimporte());
+            stmt.setString(8, ch.getChpbenefic());
+            stmt.setString(9, blankToNull(ch.getChpbeneruc()));
+            stmt.setBoolean(10, ch.isChpalaorden());
+            stmt.setBoolean(11, ch.isChpcruzado());
+            stmt.setString(12, ch.getChpconcepto());
+            stmt.setLong(13, mbaid);
+            stmt.setString(14, blankToNull(ch.getChpobserva()));
+            stmt.setObject(15, ch.getChpusucrea());
+            try (ResultSet rs = stmt.executeQuery()) { rs.next(); id = rs.getLong("chpid"); }
+        }
+        ch.setChpid(id);
+        ch.setChpestado("EMITIDO");
+        return id;
+    }
+
+    @Override
+    public void anularInterno(Connection conn, long chpid) throws SQLException {
+        long mbaid; int numero; String estado;
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "SELECT chpmbaid, chpnumero, chpestado FROM public.cheque_propio WHERE chpid = ? FOR UPDATE")) {
+            stmt.setLong(1, chpid);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) throw new SQLException("Cheque propio " + chpid + " inexistente.");
+                mbaid = rs.getLong("chpmbaid"); numero = rs.getInt("chpnumero"); estado = rs.getString("chpestado");
+            }
+        }
+        if (!"EMITIDO".equals(estado)) throw new SQLException("Solo se puede revertir un cheque propio EMITIDO (Nº " + numero + ").");
+        movimientoService.anularInterno(conn, mbaid, "Anulación cheque Nº " + numero, null);
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "UPDATE public.cheque_propio SET chpestado = 'ANULADO' WHERE chpid = ?")) {
+            stmt.setLong(1, chpid); stmt.executeUpdate();
+        }
+    }
+
+    @Override
+    public void eliminarInterno(Connection conn, long chpid) throws SQLException {
+        long mbaid; int numero; String estado;
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "SELECT chpmbaid, chpnumero, chpestado FROM public.cheque_propio WHERE chpid = ? FOR UPDATE")) {
+            stmt.setLong(1, chpid);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) throw new SQLException("Cheque propio " + chpid + " inexistente.");
+                mbaid = rs.getLong("chpmbaid"); numero = rs.getInt("chpnumero"); estado = rs.getString("chpestado");
+            }
+        }
+        if (!"EMITIDO".equals(estado)) throw new SQLException("Solo se puede borrar un cheque propio EMITIDO (Nº " + numero + ").");
+        // Primero el cheque (referencia al movimiento por chpmbaid), luego el movimiento.
+        try (PreparedStatement stmt = conn.prepareStatement("DELETE FROM public.cheque_propio WHERE chpid = ?")) {
+            stmt.setLong(1, chpid); stmt.executeUpdate();
+        }
+        movimientoService.eliminarInterno(conn, mbaid);
+    }
+
+    @Override
+    public void revertirDePago(Connection conn, long chpid, boolean eliminando) throws SQLException {
+        String estado; int numero;
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "SELECT chpnumero, chpestado FROM public.cheque_propio WHERE chpid = ? FOR UPDATE")) {
+            stmt.setLong(1, chpid);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) return; // el cheque ya no existe: nada que revertir
+                numero = rs.getInt("chpnumero");
+                estado = rs.getString("chpestado");
+            }
+        }
+        if ("EMITIDO".equals(estado)) {
+            if (eliminando) eliminarInterno(conn, chpid);
+            else anularInterno(conn, chpid);
+            return;
+        }
+        // El cheque ya se resolvió (anulado/rechazado): se conserva como historia y se desvincula del pago.
+        if ("ANULADO".equals(estado) || "RECHAZADO".equals(estado)) return;
+        // Entregado/cobrado: no se puede revertir el pago sin resolver antes el cheque.
+        throw new SQLException("El cheque propio Nº " + numero + " está " + estado +
+                "; no se puede revertir el pago. Gestionalo primero desde Cheques.");
+    }
+
+    @Override
     public ResponseEntity<DefaultResponse<String>> entregar(ChequeAccion a) {
         LocalDate fecha = a.getFecha() != null ? a.getFecha() : LocalDate.now();
         try (Connection conn = dsManager.getDataSource();

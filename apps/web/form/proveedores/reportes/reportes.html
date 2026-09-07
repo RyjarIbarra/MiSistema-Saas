@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../../../assets/favicon.png" type="image/png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="../../../css/style.css">
+    <title>Reportes de Proveedores - Mi Sistema</title>
+</head>
+<body>
+    <div class="contenedor">
+        <nav id="breadcrumb" class="breadcrumb"></nav>
+
+        <section id="reportesCatalogo" class="reportes-catalogo">
+            <div class="reportes-page-header">
+                <h2>Reportes de Proveedores</h2>
+            </div>
+
+            <div class="reportes-catalogo-grid">
+                <button type="button" class="reporte-tile" data-reporte="estado_cuenta">
+                    <span class="reporte-tile-icon"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+                    <span class="reporte-tile-content">
+                        <span class="reporte-tile-title">Estado de Cuenta</span>
+                        <span class="reporte-tile-text">Cuotas de las compras a crédito de un proveedor, con saldos pendientes.</span>
+                    </span>
+                </button>
+            </div>
+        </section>
+
+        <section id="reportesDetalle" class="reportes-layout d-none">
+            <aside class="reportes-filtros-card">
+                <div class="reportes-card-header">
+                    <h3 id="reportesDetalleTitulo">Reporte</h3>
+                </div>
+
+                <div class="reportes-card-body">
+                    <div id="filtroProveedorWrap" class="row mb-2">
+                        <div class="col-12">
+                            <label for="reporteProveedorNombre">Proveedor</label>
+                            <div class="descripcion-buscar">
+                                <input type="text" id="reporteProveedorNombre" class="form-control input-estilizado" placeholder="Elegí un proveedor (vacío = todos)" autocomplete="off" readonly>
+                                <button type="button" id="btnBuscarProveedorReporte" class="btn-buscar-producto" title="Buscar proveedor">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="filtroSoloPendientesWrap" class="row mb-2">
+                        <div class="col-12">
+                            <label class="checkbox-field checkbox-field-reportes">
+                                <input type="checkbox" id="reporteSoloPendientes">
+                                <span>Solo cuotas pendientes</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="filtroFechasWrap" class="filtros-dos-col mb-2">
+                        <div>
+                            <label for="reporteFechaDesde" id="labelFechaDesde">Vencimiento desde</label>
+                            <input type="date" id="reporteFechaDesde" class="form-control input-estilizado">
+                        </div>
+                        <div>
+                            <label for="reporteFechaHasta" id="labelFechaHasta">Vencimiento hasta</label>
+                            <input type="date" id="reporteFechaHasta" class="form-control input-estilizado">
+                        </div>
+                    </div>
+
+                    <div id="filtroNuevaVentanaWrap" class="row mb-2">
+                        <div class="col-12">
+                            <label class="checkbox-field checkbox-field-reportes">
+                                <input type="checkbox" id="reporteNuevaVentana">
+                                <span>Abrir en una nueva ventana</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="reportes-card-footer">
+                    <button type="button" id="btnVolverReportesProveedores" class="btn-reporte-volver">Volver</button>
+                    <div class="reportes-footer-actions">
+                        <button type="button" id="btnDescargarExcelProveedores" class="btn-reporte-sec">
+                            <i class="fa-solid fa-file-excel"></i> Descargar Excel
+                        </button>
+                        <button type="button" id="btnGenerarReporteProveedores" class="btn-primary">
+                            <i class="fa-solid fa-file-lines"></i> Generar PDF
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <section class="reportes-visor-card">
+                <div class="reportes-card-header reportes-visor-header">
+                    <h3>Vista Previa</h3>
+                    <button type="button" id="btnToggleParametrosProveedores" class="reportes-toggle-btn" title="Ocultar parámetros">
+                        <i class="fa-solid fa-expand"></i>
+                    </button>
+                </div>
+
+                <div class="reportes-card-body reportes-card-body-visor">
+                    <div class="report-viewer-wrap">
+                        <iframe id="visorReporteProveedores" class="report-viewer-frame" title="Visor de reporte de proveedores"></iframe>
+                        <div id="proveedorReporteEmpty" class="report-viewer-empty">
+                            <i class="fa-solid fa-file-pdf"></i>
+                            <h3>Sin vista previa</h3>
+                            <p id="reportesEmptyTexto">Presiona Generar para visualizar el PDF del reporte seleccionado.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </section>
+    </div>
+
+    <script type="module" src="./reportes.js"></script>
+</body>
+</html>

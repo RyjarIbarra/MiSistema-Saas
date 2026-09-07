@@ -27,10 +27,20 @@ public class MovimientoBancarioController {
         return movimientoService.registrar(mov);
     }
 
+    @PutMapping("/actualizar")
+    public ResponseEntity<DefaultResponse<MovimientoBancario>> actualizar(@RequestBody MovimientoBancario mov) {
+        return movimientoService.actualizar(mov);
+    }
+
     @PutMapping("/anular")
     public ResponseEntity<DefaultResponse<String>> anular(@RequestParam("id") long id,
                                                           @RequestParam("motivo") String motivo) {
         return movimientoService.anular(id, motivo);
+    }
+
+    @DeleteMapping("/eliminar")
+    public ResponseEntity<DefaultResponse<String>> eliminar(@RequestParam("id") long id) {
+        return movimientoService.eliminar(id);
     }
 
     @GetMapping("/saldo")

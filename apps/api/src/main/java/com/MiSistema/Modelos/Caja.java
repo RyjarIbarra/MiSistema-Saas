@@ -12,4 +12,5 @@ public class Caja {
     private String cajpuntoexp;  // PK compuesta parte 2
     private String cajnombre;
     private boolean cajactivo;
+    private Integer cajUsuarioId; // usuario asignado (LicenciasMS.usuarios.id_usuario); 1 usuario ↔ 1 caja
 }

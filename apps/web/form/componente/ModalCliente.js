@@ -27,6 +27,7 @@ export class ModalCliente {
         this.searchTimer = null;
         this.minSearchChars = config.minSearchChars || 3;
         this.requestSequence = 0;
+        this.activeIndex = -1;   // fila resaltada para navegación con flechas
         this.handleDocumentKeydown = this.handleDocumentKeydown.bind(this);
         this.asegurarDom();
         this.vincularEventos();
@@ -110,10 +111,69 @@ export class ModalCliente {
     }
 
     handleDocumentKeydown(event) {
-        if (event.key === "Escape" && this.estaAbierto()) {
+        if (!this.estaAbierto()) {
+            return;
+        }
+
+        if (event.key === "Escape") {
             event.stopImmediatePropagation();
             this.cerrar();
+            return;
         }
+
+        if (event.key === "ArrowDown") {
+            event.preventDefault();
+            this.moverSeleccion(1);
+            return;
+        }
+
+        if (event.key === "ArrowUp") {
+            event.preventDefault();
+            this.moverSeleccion(-1);
+            return;
+        }
+
+        if (event.key === "Enter") {
+            // Con una sola fila (o una fila resaltada por las flechas) el Enter la selecciona.
+            if (this.activeIndex >= 0 && this.activeIndex < this.items.length) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                this.seleccionar(this.activeIndex);
+            }
+        }
+    }
+
+    moverSeleccion(delta) {
+        if (!this.items.length) {
+            return;
+        }
+        const siguiente = this.activeIndex < 0
+            ? 0
+            : Math.min(Math.max(this.activeIndex + delta, 0), this.items.length - 1);
+        this.activeIndex = siguiente;
+        this.aplicarResaltado();
+    }
+
+    aplicarResaltado() {
+        const filas = this.tableBody.querySelectorAll(".modal-producto-row");
+        filas.forEach((fila, index) => {
+            const activa = index === this.activeIndex;
+            fila.classList.toggle("is-active", activa);
+            if (activa) {
+                fila.scrollIntoView({ block: "nearest" });
+            }
+        });
+    }
+
+    seleccionar(index) {
+        const item = this.items[index];
+        if (!item) {
+            return;
+        }
+        if (this.onSelect) {
+            this.onSelect(item);
+        }
+        this.cerrar();
     }
 
     estaAbierto() {
@@ -221,6 +281,7 @@ export class ModalCliente {
 
     renderizarFilas() {
         if (!this.items.length) {
+            this.activeIndex = -1;
             this.tableBody.innerHTML = `
                 <tr class="sm">
                     <td colspan="3">
@@ -243,14 +304,13 @@ export class ModalCliente {
             </tr>
         `).join("");
 
+        // Con una sola coincidencia se resalta para que el Enter la seleccione directo;
+        // con varias, la selección empieza recién al usar las flechas.
+        this.activeIndex = this.items.length === 1 ? 0 : -1;
+        this.aplicarResaltado();
+
         this.tableBody.querySelectorAll(".modal-producto-row").forEach((row, index) => {
-            row.addEventListener("click", () => {
-                const item = this.items[index];
-                if (this.onSelect) {
-                    this.onSelect(item);
-                }
-                this.cerrar();
-            });
+            row.addEventListener("click", () => this.seleccionar(index));
         });
     }
 }

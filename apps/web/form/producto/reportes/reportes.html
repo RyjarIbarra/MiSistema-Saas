@@ -25,17 +25,7 @@
                     </span>
                     <span class="reporte-tile-content">
                         <span class="reporte-tile-title">Listado de Productos</span>
-                        <span class="reporte-tile-text">Listado general de productos con filtros por descripción y estado.</span>
-                    </span>
-                </button>
-
-                <button type="button" class="reporte-tile" data-reporte-producto="productos_detallado">
-                    <span class="reporte-tile-icon">
-                        <i class="fa-solid fa-table-list"></i>
-                    </span>
-                    <span class="reporte-tile-content">
-                        <span class="reporte-tile-title">Listado Detallado</span>
-                        <span class="reporte-tile-text">Detalle completo con tipo, unidad, familia, IVA y control de stock.</span>
+                        <span class="reporte-tile-text">Resumido o detallado, con filtros por descripción y estado.</span>
                     </span>
                 </button>
 
@@ -58,6 +48,36 @@
                         <span class="reporte-tile-text">Vista preparada para precios por moneda, tipo y estado.</span>
                     </span>
                 </button>
+
+                <button type="button" class="reporte-tile" data-reporte-producto="costos_general">
+                    <span class="reporte-tile-icon">
+                        <i class="fa-solid fa-coins"></i>
+                    </span>
+                    <span class="reporte-tile-content">
+                        <span class="reporte-tile-title">Inventario Valorizado</span>
+                        <span class="reporte-tile-text">Valor del stock a costo promedio (CMP), con último costo y total valorizado.</span>
+                    </span>
+                </button>
+
+                <button type="button" class="reporte-tile" data-reporte-producto="margenes_general">
+                    <span class="reporte-tile-icon">
+                        <i class="fa-solid fa-percent"></i>
+                    </span>
+                    <span class="reporte-tile-content">
+                        <span class="reporte-tile-title">Márgenes de Ganancia</span>
+                        <span class="reporte-tile-text">Precio de venta contra el costo (CMP) y margen por producto.</span>
+                    </span>
+                </button>
+
+                <button type="button" class="reporte-tile" data-reporte-producto="movimientos_stock">
+                    <span class="reporte-tile-icon">
+                        <i class="fa-solid fa-right-left"></i>
+                    </span>
+                    <span class="reporte-tile-content">
+                        <span class="reporte-tile-title">Movimientos de Stock</span>
+                        <span class="reporte-tile-text">Entradas y salidas por producto, depósito, origen y fecha.</span>
+                    </span>
+                </button>
             </div>
         </section>
 
@@ -68,10 +88,25 @@
                 </div>
 
                 <div class="reportes-card-body">
+                    <div id="filtroListadoTipoWrap" class="row mb-2 d-none">
+                        <div class="col-12">
+                            <label for="filtroListadoTipoProducto">Tipo de listado</label>
+                            <select id="filtroListadoTipoProducto" class="form-select input-estilizado">
+                                <option value="resumido">Resumido</option>
+                                <option value="detallado">Detallado</option>
+                            </select>
+                        </div>
+                    </div>
+
                     <div id="filtroDescripcionWrap" class="row mb-2">
                         <div class="col-12">
                             <label for="filtroDescripcionProducto">Descripción</label>
-                            <input type="text" id="filtroDescripcionProducto" class="form-control input-estilizado" placeholder="Buscar por descripción">
+                            <div class="descripcion-buscar">
+                                <input type="text" id="filtroDescripcionProducto" class="form-control input-estilizado" placeholder="Buscar por descripción">
+                                <button type="button" id="btnBuscarProductoReporte" class="btn-buscar-producto" title="Buscar producto">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -104,26 +139,76 @@
                         </div>
                     </div>
 
-                    <div class="reportes-ayuda">
-                        <p id="reportesProductoAyudaTexto">Configura los filtros disponibles para generar el reporte seleccionado.</p>
+                    <div id="filtroCorteProductoWrap" class="row mb-2 d-none">
+                        <div class="col-12">
+                            <label class="checkbox-field checkbox-field-reportes">
+                                <input type="checkbox" id="filtroCorteProductoProducto">
+                                <span>Corte por producto</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="filtroTipoPrecioWrap" class="row mb-2 d-none">
+                        <div class="col-12">
+                            <label for="filtroTipoPrecioProducto">Tipo de precio</label>
+                            <select id="filtroTipoPrecioProducto" class="form-select input-estilizado"></select>
+                        </div>
+                    </div>
+
+                    <div id="filtroMonedaWrap" class="row mb-2 d-none">
+                        <div class="col-12">
+                            <label for="filtroMonedaProducto">Moneda</label>
+                            <select id="filtroMonedaProducto" class="form-select input-estilizado"></select>
+                        </div>
+                    </div>
+
+                    <div id="filtroFechasWrap" class="filtros-dos-col mb-2 d-none">
+                        <div>
+                            <label for="filtroFechaDesdeProducto">Fecha desde</label>
+                            <input type="date" id="filtroFechaDesdeProducto" class="form-control input-estilizado">
+                        </div>
+                        <div>
+                            <label for="filtroFechaHastaProducto">Fecha hasta</label>
+                            <input type="date" id="filtroFechaHastaProducto" class="form-control input-estilizado">
+                        </div>
+                    </div>
+
+                    <div id="filtroTipoOrigenWrap" class="filtros-dos-col mb-2 d-none">
+                        <div>
+                            <label for="filtroTipoMovProducto">Tipo de movimiento</label>
+                            <select id="filtroTipoMovProducto" class="form-select input-estilizado">
+                                <option value="">Todos</option>
+                                <option value="ENTRADA">Entrada</option>
+                                <option value="SALIDA">Salida</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filtroOrigenProducto">Origen</label>
+                            <select id="filtroOrigenProducto" class="form-select input-estilizado">
+                                <option value="">Todos</option>
+                                <option value="FC">Compra</option>
+                                <option value="FV">Venta</option>
+                                <option value="AJS">Ajuste</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
                 <div class="reportes-card-footer">
-                    <button type="button" id="btnVolverReportesProductos" class="btn btn-secondary">Volver</button>
-                    <button type="button" id="btnLimpiarReporteProductos" class="btn btn-secondary">Limpiar</button>
-                    <button type="button" id="btnDescargarExcelProductos" class="btn btn-secondary">
-                        <i class="fa-solid fa-file-excel"></i> Descargar Excel
-                    </button>
-                    <button type="button" id="btnGenerarReporteProductos" class="btn btn-primary">
-                        <i class="fa-solid fa-file-lines"></i> Generar
-                    </button>
+                    <button type="button" id="btnVolverReportesProductos" class="btn-reporte-volver">Volver</button>
+                    <div class="reportes-footer-actions">
+                        <button type="button" id="btnDescargarExcelProductos" class="btn-reporte-sec">Descargar Excel</button>
+                        <button type="button" id="btnGenerarReporteProductos" class="btn-primary">Generar PDF</button>
+                    </div>
                 </div>
             </aside>
 
             <section class="reportes-visor-card">
-                <div class="reportes-card-header">
+                <div class="reportes-card-header reportes-visor-header">
                     <h3>Vista Previa</h3>
+                    <button type="button" id="btnToggleParametros" class="reportes-toggle-btn" title="Ocultar parámetros">
+                        <i class="fa-solid fa-expand"></i>
+                    </button>
                 </div>
 
                 <div class="reportes-card-body reportes-card-body-visor">

@@ -338,3 +338,70 @@ export function limpiarImportes() {
         input.value = '';
     });
 }
+
+/* =========================================================================
+ * CANTIDADES — a diferencia de los importes, SIEMPRE admiten decimales
+ * (hasta 3, como NUMERIC(12,3) del stock), sin depender de la moneda.
+ * Formato es-PY: miles con punto, decimales con coma. Ej: 1.500,5
+ * Reutilizable en Ajuste de Stock, Facturación Venta y Compras.
+ * ========================================================================= */
+
+/** Formato en vivo de una cantidad. decimales=0 => enteros (bloquea la coma); N => hasta N decimales. */
+function aplicarFormatoCantidad(valor, decimales = 3) {
+    if (decimales <= 0) {
+        const d = String(valor).replace(/\D/g, '');
+        return d ? parseInt(d).toLocaleString('es-PY').replace(/,/g, '.') : '';
+    }
+    valor = String(valor).replace(/[^0-9,]/g, '');
+    const partes = valor.split(',');
+    if (partes.length > 2) valor = partes[0] + ',' + partes[1];
+    let parteEntera = partes[0].replace(/\D/g, '');
+    if (parteEntera) parteEntera = parseInt(parteEntera).toLocaleString('es-PY').replace(/,/g, '.');
+    if (partes.length === 2) return `${parteEntera},${partes[1].slice(0, decimales)}`;
+    return parteEntera;
+}
+
+/**
+ * Configura un input de cantidad para admitir N decimales (según la unidad del producto).
+ * decimales=0 bloquea la coma (solo enteros). Reformatea el valor actual al nuevo modo.
+ */
+export function configurarCantidad(el, decimales = 3) {
+    if (!el) return;
+    el.dataset.decimales = String(decimales);
+    if (el._fmtCantidadHandler) el.removeEventListener('input', el._fmtCantidadHandler);
+    const handler = (e) => { e.target.value = aplicarFormatoCantidad(e.target.value, decimales); };
+    el._fmtCantidadHandler = handler;
+    el.addEventListener('input', handler);
+    if (el.value) el.value = aplicarFormatoCantidad(el.value, decimales);
+}
+
+/** Liga el formateo en vivo a los inputs con [data-cantidad] (respeta data-decimales, por defecto 3). */
+export function formatearCantidades() {
+    document.querySelectorAll('[data-cantidad]').forEach(input => {
+        const dec = input.dataset.decimales !== undefined ? Number(input.dataset.decimales) : 3;
+        configurarCantidad(input, dec);
+    });
+}
+
+/** Quita el formato de una cantidad para enviar al backend. "1.500,5" -> 1500.5 */
+export function quitarFormatoCantidad(valor) {
+    if (valor === null || valor === undefined || valor === '') return null;
+    const n = parseFloat(String(valor).replace(/\./g, '').replace(',', '.'));
+    return isNaN(n) ? null : n;
+}
+
+/** Formatea una cantidad para mostrar en pantalla. 1500.5 -> "1.500,5" (sin ceros de más). */
+export function cantidadFormato(valor) {
+    if (valor === null || valor === undefined || valor === '') return '';
+    const n = parseFloat(valor);
+    if (isNaN(n)) return '';
+    const partes = n.toFixed(3).split('.');
+    const entera = parseInt(partes[0]).toLocaleString('es-PY').replace(/,/g, '.');
+    const dec = partes[1].replace(/0+$/, '');   // recorta ceros finales
+    return dec ? `${entera},${dec}` : entera;
+}
+
+/** Limpia los valores de cantidad en los campos correspondientes. */
+export function limpiarCantidades() {
+    document.querySelectorAll('[data-cantidad]').forEach(input => { input.value = ''; });
+}

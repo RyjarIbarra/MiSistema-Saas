@@ -71,6 +71,11 @@ function showToast(title, message, type = 'info', duration = 5000) {
         <button class="toast-close" aria-label="Cerrar">×</button>
     `;
 
+    // Marca de vida: la usa el barrido del documento padre (menu.js) para cerrar toasts
+    // huérfanos cuando el iframe del formulario navega y muere el realm que agendó el timer.
+    toast.dataset.born = String(Date.now());
+    toast.dataset.duration = String(duration);
+
     // Botón cerrar
     const closeBtn = toast.querySelector('.toast-close');
     closeBtn.addEventListener('click', () => removeToast(toast));

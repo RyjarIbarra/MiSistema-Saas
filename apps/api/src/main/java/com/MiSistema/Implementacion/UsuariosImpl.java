@@ -123,7 +123,6 @@ public class UsuariosImpl implements UsuariosService {
 
     @Override
     public ResponseEntity<DefaultResponse<Usuarios>> update(Usuarios usuarios) {
-        System.out.println(usuarios);
         try (Connection conn = connectionU.getConnection();
              PreparedStatement stmt = conn.prepareStatement("UPDATE public.usuarios set username=?, email=?, telefono=?, rol=?, nivel=?, activo=? \n" +
                      "\twhere id_usuario=?;")

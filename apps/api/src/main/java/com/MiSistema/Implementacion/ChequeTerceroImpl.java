@@ -9,8 +9,10 @@ import com.MiSistema.ModelsDto.Banco.ChequeFiltro;
 import com.MiSistema.ModelsDto.DefaultResponse;
 import com.MiSistema.Services.ChequeTerceroService;
 import com.MiSistema.Services.MovimientoBancarioService;
+import com.MiSistema.Services.ReciboService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,10 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
 
     private final DataSourceManager dsManager;
     private final MovimientoBancarioService movimientoService;
+    // @Lazy rompe el ciclo ReciboImpl → ChequeTerceroService → ReciboService (Lombok copia la
+    // anotación al parámetro del constructor vía lombok.config).
+    @Lazy
+    private final ReciboService reciboService;
 
     private static final String SELECT_BASE =
             "SELECT t.*, b.bannombre, cl.clinom AS clinombre, c.cbaalias " +
@@ -132,6 +138,82 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
             log.error("SQLException recibir cheque tercero: ", e);
             return ResponseBuilder.error("No se pudo registrar el cheque: " + e.getMessage(), HttpStatus.BAD_REQUEST);
         }
+    }
+
+    @Override
+    public long recibirInterno(Connection conn, ChequeTercero ch) throws SQLException {
+        if (ch.getChtbanid() <= 0 || ch.getChtnumero() == null || ch.getChtnumero().isBlank()
+                || ch.getChtlibrador() == null || ch.getChtlibrador().isBlank()
+                || ch.getChtfecemi() == null || ch.getChtfecrec() == null
+                || ch.getChtimporte() == null || ch.getChtimporte().signum() <= 0
+                || ch.getChtmoneda() == null || ch.getChtmoneda().isBlank()) {
+            throw new SQLException("Cheque incompleto: banco, número, librador, fechas, importe (>0) y moneda son obligatorios.");
+        }
+        if (!ch.isChtdiferido()) {
+            ch.setChtfecpago(ch.getChtfecemi());
+        } else if (ch.getChtfecpago() == null || !ch.getChtfecpago().isAfter(ch.getChtfecemi())) {
+            throw new SQLException("Un cheque diferido requiere una fecha de pago posterior a la de emisión.");
+        }
+        try (PreparedStatement stmt = conn.prepareStatement("INSERT INTO public.cheque_tercero(" +
+                "chtbanid, chtnumero, chtcuenta, chtlibrador, chtlibruc, chtdiferido, chtfecemi, chtfecpago, " +
+                "chtfecrec, chtimporte, chtmoneda, chtcliid, chtestado, chtrefint, chtobserva, chtusucrea) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CARTERA', ?, ?, ?) RETURNING chtid")) {
+            stmt.setLong(1, ch.getChtbanid());
+            stmt.setString(2, ch.getChtnumero());
+            stmt.setString(3, blankToNull(ch.getChtcuenta()));
+            stmt.setString(4, ch.getChtlibrador());
+            stmt.setString(5, blankToNull(ch.getChtlibruc()));
+            stmt.setBoolean(6, ch.isChtdiferido());
+            stmt.setDate(7, Date.valueOf(ch.getChtfecemi()));
+            stmt.setDate(8, Date.valueOf(ch.getChtfecpago()));
+            stmt.setDate(9, Date.valueOf(ch.getChtfecrec()));
+            stmt.setBigDecimal(10, ch.getChtimporte());
+            stmt.setString(11, ch.getChtmoneda());
+            stmt.setObject(12, ch.getChtcliid());
+            stmt.setString(13, blankToNull(ch.getChtrefint()));
+            stmt.setString(14, blankToNull(ch.getChtobserva()));
+            stmt.setObject(15, ch.getChtusucrea());
+            try (ResultSet rs = stmt.executeQuery()) { rs.next(); return rs.getLong("chtid"); }
+        }
+    }
+
+    @Override
+    public void eliminarInterno(Connection conn, long chtid) throws SQLException {
+        try (PreparedStatement st = conn.prepareStatement(
+                "DELETE FROM public.cheque_tercero WHERE chtid = ? AND chtestado = 'CARTERA'")) {
+            st.setLong(1, chtid);
+            int filas = st.executeUpdate();
+            if (filas == 0) {
+                throw new SQLException("No se puede revertir el cheque " + chtid + " (ya no está en cartera).");
+            }
+        }
+    }
+
+    @Override
+    public void revertirDeCobro(Connection conn, long chtid) throws SQLException {
+        String estado; int numero;
+        try (PreparedStatement st = conn.prepareStatement(
+                "SELECT chtnumero, chtestado FROM public.cheque_tercero WHERE chtid = ? FOR UPDATE")) {
+            st.setLong(1, chtid);
+            try (ResultSet rs = st.executeQuery()) {
+                if (!rs.next()) return; // el cheque ya no existe: nada que revertir
+                numero = rs.getInt("chtnumero");
+                estado = rs.getString("chtestado");
+            }
+        }
+        if ("CARTERA".equals(estado)) {
+            try (PreparedStatement st = conn.prepareStatement(
+                    "DELETE FROM public.cheque_tercero WHERE chtid = ?")) {
+                st.setLong(1, chtid);
+                st.executeUpdate();
+            }
+            return;
+        }
+        // El cheque falló (devuelto/rechazado): se conserva como historia y se desvincula del cobro.
+        if ("DEVUELTO".equals(estado) || "RECHAZADO".equals(estado)) return;
+        // Plata en curso/recibida: no se puede revertir el cobro sin resolver antes el cheque.
+        throw new SQLException("El cheque de tercero Nº " + numero + " está " + estado +
+                "; no se puede revertir el cobro. Gestionalo primero desde Cheques (rechazá o revertí su operación).");
     }
 
     @Override
@@ -290,16 +372,31 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
         if (a.getMotivo() == null || a.getMotivo().isBlank()) {
             return ResponseBuilder.error("El motivo de la devolución es obligatorio.", HttpStatus.BAD_REQUEST);
         }
-        try (Connection conn = dsManager.getDataSource();
-             PreparedStatement stmt = conn.prepareStatement("UPDATE public.cheque_tercero SET " +
-                     "chtestado = 'DEVUELTO', chtmotivo = ? WHERE chtid = ? AND chtestado = 'CARTERA';")) {
-            stmt.setString(1, a.getMotivo());
-            stmt.setLong(2, a.getId());
-            if (stmt.executeUpdate() == 0) return ResponseBuilder.error("Solo se puede devolver un cheque en CARTERA.", HttpStatus.BAD_REQUEST);
+        Connection conn = null;
+        try {
+            conn = dsManager.getDataSource();
+            conn.setAutoCommit(false);
+            int filas;
+            try (PreparedStatement stmt = conn.prepareStatement("UPDATE public.cheque_tercero SET " +
+                    "chtestado = 'DEVUELTO', chtmotivo = ? WHERE chtid = ? AND chtestado = 'CARTERA';")) {
+                stmt.setString(1, a.getMotivo());
+                stmt.setLong(2, a.getId());
+                filas = stmt.executeUpdate();
+            }
+            if (filas == 0) {
+                conn.rollback();
+                return ResponseBuilder.error("Solo se puede devolver un cheque en CARTERA.", HttpStatus.BAD_REQUEST);
+            }
+            // Si el cheque provino de un cobro, revertir ese cobro (cuotas + demás instrumentos) en la misma transacción.
+            reciboService.revertirPorChequeDevuelto(conn, a.getId());
+            conn.commit();
             return ResponseBuilder.ok("Cheque devuelto al cliente.");
         } catch (SQLException e) {
+            rollback(conn);
             log.error("SQLException devolver: ", e);
             return ResponseBuilder.error("No se pudo devolver el cheque: " + e.getMessage(), HttpStatus.BAD_REQUEST);
+        } finally {
+            close(conn);
         }
     }
 
