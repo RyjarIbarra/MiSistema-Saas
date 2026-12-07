@@ -26,6 +26,7 @@ public class MovimientoBancario {
     private String mbacontrapar;
     private String mbacontraruc;
     private String mbaorigen;
+    private String mbaorigid;     // FK origen (origen de negocio: FV/FC/CO/PA/MA/...)
     private String mbaestado;
     private String mbamotanul;
     private LocalDateTime mbafecanul;
@@ -35,4 +36,6 @@ public class MovimientoBancario {
     // Solo lectura (del JOIN con tipo_movimiento)
     private String tmodescri;
     private int tmosigno;
+    // Solo lectura (del JOIN con origen)
+    private String origendesc;
 }

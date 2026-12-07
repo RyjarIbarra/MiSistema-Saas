@@ -42,6 +42,7 @@ public class ChequeTercero {
     private Long chtmbadep;        // movimiento de depósito
     private Long chtmbarech;       // movimiento de reversión (rechazo)
     private String chtrefint;
+    private String chtorigid;      // FK origen (origen de negocio: FV/CO/MA/...)
     private String chtobserva;
     private LocalDateTime chtcreated;
     private Integer chtusucrea;
@@ -50,4 +51,5 @@ public class ChequeTercero {
     private String bannombre;
     private String clinombre;
     private String cbaalias;
+    private String origendesc;     // descripcion del origen
 }

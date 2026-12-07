@@ -35,9 +35,10 @@ public class MovimientoBancarioImpl implements MovimientoBancarioService {
                 "AND (?::date IS NULL OR m.mbafecha <= ?::date) " +
                 "AND (m.mbaconcepto ILIKE ? OR m.mbarefext ILIKE ? OR m.mbacontrapar ILIKE ?) ";
 
-        String sql = "SELECT m.*, t.tmodescri, t.tmosigno " +
+        String sql = "SELECT m.*, t.tmodescri, t.tmosigno, og.descripcion AS origendesc " +
                 "FROM public.movimiento_bancario m " +
                 "INNER JOIN public.tipo_movimiento t ON t.tmocodigo = m.mbatipo " +
+                "LEFT JOIN public.origen og ON og.id_origen = m.mbaorigid " +
                 where + "ORDER BY m.mbafecha DESC, m.mbanumero DESC LIMIT ? OFFSET ?";
         String countSql = "SELECT count(*) AS totalRecords FROM public.movimiento_bancario m " + where;
 
@@ -106,8 +107,8 @@ public class MovimientoBancarioImpl implements MovimientoBancarioService {
             try (PreparedStatement stmt = conn.prepareStatement(
                     "INSERT INTO public.movimiento_bancario(" +
                     "mbacbaid, mbatipo, mbanumero, mbafecha, mbaimporte, mbaconcepto, " +
-                    "mbarefext, mbacontrapar, mbacontraruc, mbaorigen, mbaobserva, mbausucrea) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MANUAL', ?, ?);",
+                    "mbarefext, mbacontrapar, mbacontraruc, mbaorigen, mbaorigid, mbaobserva, mbausucrea) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'MANUAL', 'MA', ?, ?);",
                     PreparedStatement.RETURN_GENERATED_KEYS)) {
                 stmt.setLong(1, mov.getMbacbaid());
                 stmt.setString(2, mov.getMbatipo());
@@ -129,6 +130,7 @@ public class MovimientoBancarioImpl implements MovimientoBancarioService {
             conn.commit();
             mov.setMbaid(id);
             mov.setMbaorigen("MANUAL");
+            mov.setMbaorigid("MA");
             mov.setMbaestado("VIGENTE");
             return ResponseBuilder.ok(mov);
         } catch (SQLException e) {
@@ -156,8 +158,8 @@ public class MovimientoBancarioImpl implements MovimientoBancarioService {
         try (PreparedStatement stmt = conn.prepareStatement(
                 "INSERT INTO public.movimiento_bancario(" +
                 "mbacbaid, mbatipo, mbanumero, mbafecha, mbaimporte, mbaconcepto, " +
-                "mbarefext, mbacontrapar, mbacontraruc, mbaorigen, mbaobserva, mbausucrea) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+                "mbarefext, mbacontrapar, mbacontraruc, mbaorigen, mbaorigid, mbaobserva, mbausucrea) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
                 PreparedStatement.RETURN_GENERATED_KEYS)) {
             stmt.setLong(1, mov.getMbacbaid());
             stmt.setString(2, mov.getMbatipo());
@@ -169,8 +171,9 @@ public class MovimientoBancarioImpl implements MovimientoBancarioService {
             stmt.setString(8, blankToNull(mov.getMbacontrapar()));
             stmt.setString(9, blankToNull(mov.getMbacontraruc()));
             stmt.setString(10, origen);
-            stmt.setString(11, blankToNull(mov.getMbaobserva()));
-            stmt.setObject(12, mov.getMbausucrea());
+            stmt.setString(11, blankToNull(mov.getMbaorigid()));
+            stmt.setString(12, blankToNull(mov.getMbaobserva()));
+            stmt.setObject(13, mov.getMbausucrea());
             stmt.execute();
             try (ResultSet rs = stmt.getGeneratedKeys()) {
                 rs.next();
@@ -435,6 +438,7 @@ public class MovimientoBancarioImpl implements MovimientoBancarioService {
         m.setMbacontrapar(rs.getString("mbacontrapar"));
         m.setMbacontraruc(rs.getString("mbacontraruc"));
         m.setMbaorigen(rs.getString("mbaorigen"));
+        m.setMbaorigid(rs.getString("mbaorigid"));
         m.setMbaestado(rs.getString("mbaestado"));
         m.setMbamotanul(rs.getString("mbamotanul"));
         Timestamp fecanul = rs.getTimestamp("mbafecanul");
@@ -443,6 +447,7 @@ public class MovimientoBancarioImpl implements MovimientoBancarioService {
         m.setMbausucrea((Integer) rs.getObject("mbausucrea"));
         m.setTmodescri(rs.getString("tmodescri"));
         m.setTmosigno(rs.getInt("tmosigno"));
+        m.setOrigendesc(rs.getString("origendesc"));
         return m;
     }
 

@@ -113,7 +113,7 @@ function renderTable(data) {
     tbody.innerHTML = "";
     if (data.length === 0) {
         hideLoader();
-        tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="fa-solid fa-book"></i><h3>Sin movimientos</h3><p>${cuentaId ? "Registrá el primer movimiento de esta cuenta." : "Seleccioná una cuenta para ver su libro."}</p></div></td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fa-solid fa-book"></i><h3>Sin movimientos</h3><p>${cuentaId ? "Registrá el primer movimiento de esta cuenta." : "Seleccioná una cuenta para ver su libro."}</p></div></td></tr>`;
         return;
     }
     data.forEach((m) => {
@@ -128,6 +128,7 @@ function renderTable(data) {
             <td data-label="Referencia">${m.mbarefext || ""}</td>
             <td data-label="Tipo">${m.tmodescri || m.mbatipo}</td>
             <td data-label="Concepto">${m.mbaconcepto || ""}</td>
+            <td data-label="Origen">${m.origendesc || "—"}</td>
             <td data-label="Importe" class="text-end" style="color:${anulado ? "#888" : color};font-weight:600;">${signo} ${fmt(m.mbaimporte)}</td>
             <td data-label="Estado">${anulado ? "ANULADO" : "Vigente"}</td>
             <td data-label="Acciones"><div class="action-buttons">${accionesMov(m, anulado)}</div></td>`;
@@ -249,7 +250,8 @@ function verMov(id) {
         ["Contraparte", m.mbacontrapar || "—"],
         ["RUC contraparte", m.mbacontraruc || "—"],
         ["Observaciones", m.mbaobserva || "—"],
-        ["Origen", ORIGEN_UI[m.mbaorigen] || m.mbaorigen || "Manual"],
+        ["Origen", m.origendesc || "—"],
+        ["Generado por", ORIGEN_UI[m.mbaorigen] || m.mbaorigen || "Manual"],
         ["Estado", anulado ? "Anulado" : "Vigente"]
     ];
     if (anulado) {

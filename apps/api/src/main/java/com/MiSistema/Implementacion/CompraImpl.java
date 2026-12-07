@@ -394,6 +394,7 @@ public class CompraImpl implements CompraService {
                         mov.setMbacontrapar((m.getContraparte() != null && !m.getContraparte().isBlank()) ? m.getContraparte().trim() : c.getCompprvrazon());
                         mov.setMbacontraruc(c.getCompprvruc());
                         mov.setMbausucrea(c.getCompusucrea());
+                        mov.setMbaorigid("FC");   // origen de negocio: Facturación Compra
                         mbaid = movimientoBancarioService.registrarInterno(conn, mov, "PAGO");
                         break;
                     }
@@ -409,6 +410,7 @@ public class CompraImpl implements CompraService {
                         ch.setChpbeneruc(c.getCompprvruc());
                         ch.setChpconcepto(concepto);
                         ch.setChpusucrea(c.getCompusucrea());
+                        ch.setChporigid("FC");   // origen de negocio: Facturación Compra
                         chpid = chequePropioService.emitirInterno(conn, ch);
                         break;
                     }

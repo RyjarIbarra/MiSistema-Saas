@@ -36,11 +36,12 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
     private final ReciboService reciboService;
 
     private static final String SELECT_BASE =
-            "SELECT t.*, b.bannombre, cl.clinom AS clinombre, c.cbaalias " +
+            "SELECT t.*, b.bannombre, cl.clinom AS clinombre, c.cbaalias, og.descripcion AS origendesc " +
             "FROM public.cheque_tercero t " +
             "INNER JOIN public.banco b ON b.banid = t.chtbanid " +
             "LEFT JOIN public.cliente cl ON cl.cliid = t.chtcliid " +
-            "LEFT JOIN public.cuenta_bancaria c ON c.cbaid = t.chtcbaid ";
+            "LEFT JOIN public.cuenta_bancaria c ON c.cbaid = t.chtcbaid " +
+            "LEFT JOIN public.origen og ON og.id_origen = t.chtorigid ";
 
     @Override
     public ResponseEntity<DefaultResponse<ChequeTercero>> list(ChequeFiltro f) {
@@ -110,11 +111,13 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
         } else if (ch.getChtfecpago() == null || !ch.getChtfecpago().isAfter(ch.getChtfecemi())) {
             return ResponseBuilder.error("Un cheque diferido requiere una fecha de pago posterior a la de emisión.", HttpStatus.BAD_REQUEST);
         }
+        // Recepción directa desde el módulo de cheques: origen de negocio = Manual.
+        if (ch.getChtorigid() == null) ch.setChtorigid("MA");
         try (Connection conn = dsManager.getDataSource();
              PreparedStatement stmt = conn.prepareStatement("INSERT INTO public.cheque_tercero(" +
                      "chtbanid, chtnumero, chtcuenta, chtlibrador, chtlibruc, chtdiferido, chtfecemi, chtfecpago, " +
-                     "chtfecrec, chtimporte, chtmoneda, chtcliid, chtestado, chtrefint, chtobserva, chtusucrea) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CARTERA', ?, ?, ?);", PreparedStatement.RETURN_GENERATED_KEYS)) {
+                     "chtfecrec, chtimporte, chtmoneda, chtcliid, chtestado, chtrefint, chtobserva, chtusucrea, chtorigid) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CARTERA', ?, ?, ?, ?);", PreparedStatement.RETURN_GENERATED_KEYS)) {
             stmt.setLong(1, ch.getChtbanid());
             stmt.setString(2, ch.getChtnumero());
             stmt.setString(3, blankToNull(ch.getChtcuenta()));
@@ -130,6 +133,7 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
             stmt.setString(13, blankToNull(ch.getChtrefint()));
             stmt.setString(14, blankToNull(ch.getChtobserva()));
             stmt.setObject(15, ch.getChtusucrea());
+            stmt.setString(16, ch.getChtorigid());
             stmt.execute();
             try (ResultSet rs = stmt.getGeneratedKeys()) { rs.next(); ch.setChtid(rs.getLong("chtid")); }
             ch.setChtestado("CARTERA");
@@ -156,8 +160,8 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
         }
         try (PreparedStatement stmt = conn.prepareStatement("INSERT INTO public.cheque_tercero(" +
                 "chtbanid, chtnumero, chtcuenta, chtlibrador, chtlibruc, chtdiferido, chtfecemi, chtfecpago, " +
-                "chtfecrec, chtimporte, chtmoneda, chtcliid, chtestado, chtrefint, chtobserva, chtusucrea) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CARTERA', ?, ?, ?) RETURNING chtid")) {
+                "chtfecrec, chtimporte, chtmoneda, chtcliid, chtestado, chtrefint, chtobserva, chtusucrea, chtorigid) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CARTERA', ?, ?, ?, ?) RETURNING chtid")) {
             stmt.setLong(1, ch.getChtbanid());
             stmt.setString(2, ch.getChtnumero());
             stmt.setString(3, blankToNull(ch.getChtcuenta()));
@@ -173,6 +177,7 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
             stmt.setString(13, blankToNull(ch.getChtrefint()));
             stmt.setString(14, blankToNull(ch.getChtobserva()));
             stmt.setObject(15, ch.getChtusucrea());
+            stmt.setString(16, ch.getChtorigid());
             try (ResultSet rs = stmt.executeQuery()) { rs.next(); return rs.getLong("chtid"); }
         }
     }
@@ -230,14 +235,15 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
             conn = dsManager.getDataSource();
             conn.setAutoCommit(false);
 
-            String numero, librador, estado; BigDecimal importe;
+            String numero, librador, estado, origid; BigDecimal importe;
             try (PreparedStatement stmt = conn.prepareStatement(
-                    "SELECT chtnumero, chtlibrador, chtimporte, chtestado FROM public.cheque_tercero WHERE chtid = ? FOR UPDATE")) {
+                    "SELECT chtnumero, chtlibrador, chtimporte, chtestado, chtorigid FROM public.cheque_tercero WHERE chtid = ? FOR UPDATE")) {
                 stmt.setLong(1, a.getId());
                 try (ResultSet rs = stmt.executeQuery()) {
                     if (!rs.next()) { rollback(conn); return ResponseBuilder.error("Cheque no encontrado.", HttpStatus.BAD_REQUEST); }
                     numero = rs.getString("chtnumero"); librador = rs.getString("chtlibrador");
                     importe = rs.getBigDecimal("chtimporte"); estado = rs.getString("chtestado");
+                    origid = rs.getString("chtorigid");
                 }
             }
             if (!"CARTERA".equals(estado)) {
@@ -253,6 +259,7 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
             mov.setMbaimporte(importe);
             mov.setMbaconcepto("Depósito cheque " + numero + " de " + librador);
             mov.setMbarefext(a.getReferencia());
+            mov.setMbaorigid(origid);   // el depósito hereda el origen del cheque
             long mbadep = movimientoService.registrarInterno(conn, mov, "CHEQUE_TERCERO");
 
             try (PreparedStatement stmt = conn.prepareStatement("UPDATE public.cheque_tercero SET " +
@@ -319,15 +326,16 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
             conn = dsManager.getDataSource();
             conn.setAutoCommit(false);
 
-            String numero, librador, estado; BigDecimal importe; Long cbaid;
+            String numero, librador, estado, origid; BigDecimal importe; Long cbaid;
             try (PreparedStatement stmt = conn.prepareStatement(
-                    "SELECT chtnumero, chtlibrador, chtimporte, chtestado, chtcbaid FROM public.cheque_tercero WHERE chtid = ? FOR UPDATE")) {
+                    "SELECT chtnumero, chtlibrador, chtimporte, chtestado, chtcbaid, chtorigid FROM public.cheque_tercero WHERE chtid = ? FOR UPDATE")) {
                 stmt.setLong(1, a.getId());
                 try (ResultSet rs = stmt.executeQuery()) {
                     if (!rs.next()) { rollback(conn); return ResponseBuilder.error("Cheque no encontrado.", HttpStatus.BAD_REQUEST); }
                     numero = rs.getString("chtnumero"); librador = rs.getString("chtlibrador");
                     importe = rs.getBigDecimal("chtimporte"); estado = rs.getString("chtestado");
                     cbaid = (Long) rs.getObject("chtcbaid");
+                    origid = rs.getString("chtorigid");
                 }
             }
             if (!"DEPOSITADO".equals(estado) && !"ACREDITADO".equals(estado)) {
@@ -347,6 +355,7 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
             mov.setMbaimporte(importe);
             mov.setMbaconcepto("Rechazo cheque " + numero + " de " + librador + " - " + a.getMotivo());
             mov.setMbacontrapar(librador);
+            mov.setMbaorigid(origid);   // la reversión hereda el origen del cheque
             long mbarech = movimientoService.registrarInterno(conn, mov, "CHEQUE_TERCERO");
 
             try (PreparedStatement stmt = conn.prepareStatement("UPDATE public.cheque_tercero SET " +
@@ -452,6 +461,7 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
         t.setChtmbadep((Long) rs.getObject("chtmbadep"));
         t.setChtmbarech((Long) rs.getObject("chtmbarech"));
         t.setChtrefint(rs.getString("chtrefint"));
+        t.setChtorigid(rs.getString("chtorigid"));
         t.setChtobserva(rs.getString("chtobserva"));
         Timestamp created = rs.getTimestamp("chtcreated");
         t.setChtcreated(created != null ? created.toLocalDateTime() : null);
@@ -459,6 +469,7 @@ public class ChequeTerceroImpl implements ChequeTerceroService {
         t.setBannombre(rs.getString("bannombre"));
         t.setClinombre(rs.getString("clinombre"));
         t.setCbaalias(rs.getString("cbaalias"));
+        t.setOrigendesc(rs.getString("origendesc"));
         return t;
     }
 

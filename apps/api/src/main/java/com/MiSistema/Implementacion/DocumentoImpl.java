@@ -562,6 +562,7 @@ public class DocumentoImpl implements DocumentoService {
                         mov.setMbacontrapar((m.getContraparte() != null && !m.getContraparte().isBlank()) ? m.getContraparte().trim() : doc.getDoclirazon());
                         mov.setMbacontraruc(doc.getDocliruc());
                         mov.setMbausucrea(doc.getDocusucrea());
+                        mov.setMbaorigid("FV");   // origen de negocio: Facturación Venta
                         mbaid = movimientoBancarioService.registrarInterno(conn, mov, "COBRANZA");
                         break;
                     }
@@ -581,6 +582,7 @@ public class DocumentoImpl implements DocumentoService {
                         ch.setChtcliid(doc.getDoccliid());
                         ch.setChtobserva(concepto);
                         ch.setChtusucrea(doc.getDocusucrea());
+                        ch.setChtorigid("FV");   // origen de negocio: Facturación Venta
                         chtid = chequeTerceroService.recibirInterno(conn, ch);
                         break;
                     }

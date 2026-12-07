@@ -412,6 +412,7 @@ public class PagoImpl implements PagoService {
                                 ? m.getContraparte().trim() : p.getPagprvrazon());
                         mov.setMbacontraruc(p.getPagprvruc());
                         mov.setMbausucrea(p.getPagusucrea());
+                        mov.setMbaorigid("PA");   // origen de negocio: Pagos
                         mbaid = movimientoBancarioService.registrarInterno(conn, mov, "PAGO");
                         break;
                     }
@@ -427,6 +428,7 @@ public class PagoImpl implements PagoService {
                         ch.setChpbeneruc(p.getPagprvruc());
                         ch.setChpconcepto(concepto);
                         ch.setChpusucrea(p.getPagusucrea());
+                        ch.setChporigid("PA");   // origen de negocio: Pagos
                         chpid = chequePropioService.emitirInterno(conn, ch);
                         break;
                     }

@@ -38,6 +38,7 @@ public class ChequePropio {
     private Long chpmbaid;         // movimiento de libro de la emisión
     private Long chpmbarech;       // movimiento de reversión (rechazo)
     private Long chpopaid;         // orden de pago (Fase 2d)
+    private String chporigid;      // FK origen (origen de negocio: FC/PA/MA/...)
     private String chpobserva;
     private LocalDateTime chpcreated;
     private Integer chpusucrea;
@@ -47,4 +48,5 @@ public class ChequePropio {
     private String cbamoneda;
     private String bannombre;
     private String chqserie;
+    private String origendesc;     // descripcion del origen
 }

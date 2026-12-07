@@ -30,11 +30,12 @@ public class ChequePropioImpl implements ChequePropioService {
     private final MovimientoBancarioService movimientoService;   // genera los movimientos de libro
 
     private static final String SELECT_BASE =
-            "SELECT p.*, q.chqserie, c.cbaalias, c.cbamoneda, b.bannombre " +
+            "SELECT p.*, q.chqserie, c.cbaalias, c.cbamoneda, b.bannombre, og.descripcion AS origendesc " +
             "FROM public.cheque_propio p " +
             "INNER JOIN public.chequera q ON q.chqid = p.chpchqid " +
             "INNER JOIN public.cuenta_bancaria c ON c.cbaid = p.chpcbaid " +
-            "INNER JOIN public.banco b ON b.banid = c.cbabanid ";
+            "INNER JOIN public.banco b ON b.banid = c.cbabanid " +
+            "LEFT JOIN public.origen og ON og.id_origen = p.chporigid ";
 
     @Override
     public ResponseEntity<DefaultResponse<ChequePropio>> list(ChequeFiltro f) {
@@ -102,6 +103,8 @@ public class ChequePropioImpl implements ChequePropioService {
         } else if (ch.getChpfecpago() == null || !ch.getChpfecpago().isAfter(ch.getChpfecemi())) {
             return ResponseBuilder.error("Un cheque diferido requiere una fecha de pago posterior a la de emisión.", HttpStatus.BAD_REQUEST);
         }
+        // Emisión directa desde el módulo de cheques: origen de negocio = Manual.
+        if (ch.getChporigid() == null) ch.setChporigid("MA");
 
         Connection conn = null;
         try {
@@ -125,14 +128,15 @@ public class ChequePropioImpl implements ChequePropioService {
             mov.setMbacontrapar(ch.getChpbenefic());
             mov.setMbacontraruc(ch.getChpbeneruc());
             mov.setMbausucrea(ch.getChpusucrea());
+            mov.setMbaorigid(ch.getChporigid());   // el movimiento hereda el origen del cheque
             long mbaid = movimientoService.registrarInterno(conn, mov, "CHEQUE_PROPIO");
             ch.setChpmbaid(mbaid);
 
             long id;
             try (PreparedStatement stmt = conn.prepareStatement("INSERT INTO public.cheque_propio(" +
                     "chpchqid, chpcbaid, chpnumero, chpdiferido, chpfecemi, chpfecpago, chpimporte, " +
-                    "chpbenefic, chpbeneruc, chpalaorden, chpcruzado, chpconcepto, chpestado, chpmbaid, chpobserva, chpusucrea) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'EMITIDO', ?, ?, ?);", PreparedStatement.RETURN_GENERATED_KEYS)) {
+                    "chpbenefic, chpbeneruc, chpalaorden, chpcruzado, chpconcepto, chpestado, chpmbaid, chpobserva, chpusucrea, chporigid) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'EMITIDO', ?, ?, ?, ?);", PreparedStatement.RETURN_GENERATED_KEYS)) {
                 stmt.setLong(1, ch.getChpchqid());
                 stmt.setLong(2, ch.getChpcbaid());
                 stmt.setInt(3, numero);
@@ -148,6 +152,7 @@ public class ChequePropioImpl implements ChequePropioService {
                 stmt.setLong(13, mbaid);
                 stmt.setString(14, blankToNull(ch.getChpobserva()));
                 stmt.setObject(15, ch.getChpusucrea());
+                stmt.setString(16, ch.getChporigid());
                 stmt.execute();
                 try (ResultSet rs = stmt.getGeneratedKeys()) { rs.next(); id = rs.getLong("chpid"); }
             }
@@ -188,14 +193,15 @@ public class ChequePropioImpl implements ChequePropioService {
         mov.setMbacontrapar(ch.getChpbenefic());
         mov.setMbacontraruc(ch.getChpbeneruc());
         mov.setMbausucrea(ch.getChpusucrea());
+        mov.setMbaorigid(ch.getChporigid());   // el movimiento hereda el origen del cheque
         long mbaid = movimientoService.registrarInterno(conn, mov, "CHEQUE_PROPIO");
         ch.setChpmbaid(mbaid);
 
         long id;
         try (PreparedStatement stmt = conn.prepareStatement("INSERT INTO public.cheque_propio(" +
                 "chpchqid, chpcbaid, chpnumero, chpdiferido, chpfecemi, chpfecpago, chpimporte, " +
-                "chpbenefic, chpbeneruc, chpalaorden, chpcruzado, chpconcepto, chpestado, chpmbaid, chpobserva, chpusucrea) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'EMITIDO', ?, ?, ?) RETURNING chpid")) {
+                "chpbenefic, chpbeneruc, chpalaorden, chpcruzado, chpconcepto, chpestado, chpmbaid, chpobserva, chpusucrea, chporigid) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'EMITIDO', ?, ?, ?, ?) RETURNING chpid")) {
             stmt.setLong(1, ch.getChpchqid());
             stmt.setLong(2, ch.getChpcbaid());
             stmt.setInt(3, numero);
@@ -211,6 +217,7 @@ public class ChequePropioImpl implements ChequePropioService {
             stmt.setLong(13, mbaid);
             stmt.setString(14, blankToNull(ch.getChpobserva()));
             stmt.setObject(15, ch.getChpusucrea());
+            stmt.setString(16, ch.getChporigid());
             try (ResultSet rs = stmt.executeQuery()) { rs.next(); id = rs.getLong("chpid"); }
         }
         ch.setChpid(id);
@@ -323,14 +330,15 @@ public class ChequePropioImpl implements ChequePropioService {
             conn = dsManager.getDataSource();
             conn.setAutoCommit(false);
 
-            long cbaid; int numero; BigDecimal importe; String estado;
+            long cbaid; int numero; BigDecimal importe; String estado; String origid;
             try (PreparedStatement stmt = conn.prepareStatement(
-                    "SELECT chpcbaid, chpnumero, chpimporte, chpestado FROM public.cheque_propio WHERE chpid = ? FOR UPDATE")) {
+                    "SELECT chpcbaid, chpnumero, chpimporte, chpestado, chporigid FROM public.cheque_propio WHERE chpid = ? FOR UPDATE")) {
                 stmt.setLong(1, a.getId());
                 try (ResultSet rs = stmt.executeQuery()) {
                     if (!rs.next()) { rollback(conn); return ResponseBuilder.error("Cheque no encontrado.", HttpStatus.BAD_REQUEST); }
                     cbaid = rs.getLong("chpcbaid"); numero = rs.getInt("chpnumero");
                     importe = rs.getBigDecimal("chpimporte"); estado = rs.getString("chpestado");
+                    origid = rs.getString("chporigid");
                 }
             }
             if (!"EMITIDO".equals(estado) && !"ENTREGADO".equals(estado)) {
@@ -345,6 +353,7 @@ public class ChequePropioImpl implements ChequePropioService {
             mov.setMbafecha(fecha);
             mov.setMbaimporte(importe);
             mov.setMbaconcepto("Rechazo cheque Nº " + numero + " - " + a.getMotivo());
+            mov.setMbaorigid(origid);   // la reversión hereda el origen del cheque
             long mbarech = movimientoService.registrarInterno(conn, mov, "CHEQUE_PROPIO");
 
             try (PreparedStatement stmt = conn.prepareStatement("UPDATE public.cheque_propio SET " +
@@ -433,6 +442,7 @@ public class ChequePropioImpl implements ChequePropioService {
         p.setChpmbaid((Long) rs.getObject("chpmbaid"));
         p.setChpmbarech((Long) rs.getObject("chpmbarech"));
         p.setChpopaid((Long) rs.getObject("chpopaid"));
+        p.setChporigid(rs.getString("chporigid"));
         p.setChpobserva(rs.getString("chpobserva"));
         Timestamp created = rs.getTimestamp("chpcreated");
         p.setChpcreated(created != null ? created.toLocalDateTime() : null);
@@ -441,6 +451,7 @@ public class ChequePropioImpl implements ChequePropioService {
         p.setCbaalias(rs.getString("cbaalias"));
         p.setCbamoneda(rs.getString("cbamoneda"));
         p.setBannombre(rs.getString("bannombre"));
+        p.setOrigendesc(rs.getString("origendesc"));
         return p;
     }
 

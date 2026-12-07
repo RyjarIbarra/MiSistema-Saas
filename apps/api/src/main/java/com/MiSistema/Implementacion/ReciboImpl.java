@@ -438,6 +438,7 @@ public class ReciboImpl implements ReciboService {
                                 ? m.getContraparte().trim() : r.getReclirazon());
                         mov.setMbacontraruc(r.getRecliruc());
                         mov.setMbausucrea(r.getRecusucrea());
+                        mov.setMbaorigid("CO");   // origen de negocio: Cobros
                         mbaid = movimientoBancarioService.registrarInterno(conn, mov, "COBRANZA");
                         break;
                     }
@@ -457,6 +458,7 @@ public class ReciboImpl implements ReciboService {
                         ch.setChtcliid(r.getReccliid());
                         ch.setChtobserva(concepto);
                         ch.setChtusucrea(r.getRecusucrea());
+                        ch.setChtorigid("CO");   // origen de negocio: Cobros
                         chtid = chequeTerceroService.recibirInterno(conn, ch);
                         break;
                     }

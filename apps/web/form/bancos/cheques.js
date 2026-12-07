@@ -113,7 +113,7 @@ const badgeDiferido = `<span title="Diferido" style="color:#b45309;">${ICON_DIFE
 
 /* ============================ CHEQUES PROPIOS ============================ */
 const propGrid = crearGrid({
-    listEndpoint: listChequePropio, entidad: "Cheque propio", colspan: 7,
+    listEndpoint: listChequePropio, entidad: "Cheque propio", colspan: 8,
     tbodyId: "tablaPro", pageinfoId: "pageinfoPro", pagesId: "proPages",
     btnFirstId: "proPrimero", btnPrevId: "proAnterior", btnNextId: "proSiguiente", btnLastId: "proUltimo",
     idOf: (c) => c.chpid,
@@ -123,6 +123,7 @@ const propGrid = crearGrid({
         <td data-label="Emisión">${fFecha(c.chpfecemi)}</td>
         <td data-label="Pago">${fFecha(c.chpfecpago)}</td>
         <td data-label="Beneficiario">${c.chpbenefic || ""}</td>
+        <td data-label="Origen">${c.origendesc || "—"}</td>
         <td data-label="Importe" class="text-end" style="font-weight:600;">${importeFormato(c.chpimporte, c.cbamoneda || "PYG")}</td>
         <td data-label="Estado">${estadoBadge(c.chpestado)}</td>`,
     accionesHtml: (c) => {
@@ -207,7 +208,7 @@ async function emitir() {
 
 /* ============================ CHEQUES DE TERCEROS ============================ */
 const terGrid = crearGrid({
-    listEndpoint: listChequeTercero, entidad: "Cheque de tercero", colspan: 7,
+    listEndpoint: listChequeTercero, entidad: "Cheque de tercero", colspan: 8,
     tbodyId: "tablaTer", pageinfoId: "pageinfoTer", pagesId: "terPages",
     btnFirstId: "terPrimero", btnPrevId: "terAnterior", btnNextId: "terSiguiente", btnLastId: "terUltimo",
     idOf: (c) => c.chtid,
@@ -216,6 +217,7 @@ const terGrid = crearGrid({
         <td data-label="Nº">${c.chtnumero || ""}${c.chtdiferido ? ' ' + badgeDiferido : ''}</td>
         <td data-label="Banco">${c.bannombre || ""}</td>
         <td data-label="Librador">${c.chtlibrador || ""}</td>
+        <td data-label="Origen">${c.origendesc || "—"}</td>
         <td data-label="Pago">${fFecha(c.chtfecpago)}</td>
         <td data-label="Importe" class="text-end" style="font-weight:600;">${importeFormato(c.chtimporte, c.chtmoneda || "PYG")} ${c.chtmoneda || ""}</td>
         <td data-label="Estado">${estadoBadge(c.chtestado)}</td>`,
