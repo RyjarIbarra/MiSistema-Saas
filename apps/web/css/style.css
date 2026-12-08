@@ -1031,6 +1031,16 @@ tr.sm td  {
     vertical-align: middle;
 }
 
+/* Lista de facturas: Cliente (6ª col.) es el campo más largo. min-width ensancha SOLO esa
+   columna en layout normal (no rompe el 100% de la tabla, a diferencia de table-layout:fixed).
+   white-space/line-height evitan que se encime si un nombre largo baja de línea. */
+.factura-table-container th:nth-child(6),
+.factura-table-container td:nth-child(6) {
+    min-width: 280px;
+    white-space: normal;
+    line-height: 1.3;
+}
+
 /* tbody tr {
     transition: background 0.2s;
 }

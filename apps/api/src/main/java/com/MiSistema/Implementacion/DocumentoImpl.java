@@ -67,11 +67,12 @@ public class DocumentoImpl implements DocumentoService {
         long totalRecords;
         String texto = filtro.getTexto() != null ? filtro.getTexto() : "";
 
-        String sql = "SELECT d.docid, d.docfecemi, d.docnrocompleto, t.timnumero, " +
+        String sql = "SELECT d.docid, d.docfecemi, td.tdodescri, d.docnrocompleto, t.timnumero, " +
                 "       d.docliruc AS ruc, " +
                 "       d.doclirazon, d.doccondvta, d.docmoneda, d.doctotal, d.docestado " +
                 "FROM public.documento d " +
                 "INNER JOIN public.timbrado t ON t.timid = d.doctimbrado " +
+                "INNER JOIN public.tipo_documento td ON td.tdocodigo = d.doctipdoc " +
                 "WHERE (d.docnrocompleto ILIKE ? OR d.doclirazon ILIKE ? OR d.docliruc ILIKE ?) " +
                 "ORDER BY d.docfecemi DESC, d.docid DESC " +
                 "LIMIT ? OFFSET ?";
@@ -103,6 +104,7 @@ public class DocumentoImpl implements DocumentoService {
                     dto.setDocid(rs.getLong("docid"));
                     Timestamp fecEmi = rs.getTimestamp("docfecemi");
                     dto.setFecha(fecEmi != null ? fecEmi.toLocalDateTime() : null);
+                    dto.setTipodoc(rs.getString("tdodescri"));
                     dto.setComprobante(rs.getString("docnrocompleto"));
                     dto.setTimbrado(rs.getString("timnumero"));
                     dto.setRuc(rs.getString("ruc"));

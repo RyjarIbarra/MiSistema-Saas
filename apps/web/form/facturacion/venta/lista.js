@@ -29,7 +29,7 @@ function normalizarTexto(valor) {
 function estadoVacio() {
     return `
         <tr>
-            <td colspan="10">
+            <td colspan="11">
                 <div class="empty-state">
                     <i class="fa-solid fa-file-invoice"></i>
                     <h3>No se encontraron facturas</h3>
@@ -67,6 +67,7 @@ function renderTable(data) {
         fila.classList.add("sm");
         fila.innerHTML = `
             <td data-label="Fecha">${formatearFechaDocumento(factura.fecha)}</td>
+            <td data-label="Tipo">${factura.tipodoc || ""}</td>
             <td data-label="Comprobante">${factura.comprobante || ""}</td>
             <td data-label="Timbrado">${factura.timbrado || ""}</td>
             <td data-label="RUC/CI">${factura.ruc || ""}</td>

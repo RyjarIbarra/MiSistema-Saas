@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 public class DocumentoListDto {
     private long docid;
     private LocalDateTime fecha;      // docfecemi
+    private String tipodoc;           // tipo_documento.tdodescri (Factura, Boleta de venta, ...)
     private String comprobante;       // docnrocompleto (001-001-0000001)
     private String timbrado;          // timbrado.timnumero
     private String ruc;               // docliruc (snapshot)
