@@ -18,7 +18,12 @@ import {
     UpdateCategoria,
     UpdateFamilia,
     UpdateMarca,
-    UpdateUbicacion
+    UpdateUbicacion,
+    listTipoPrecio,
+    InsertTipoPrecio,
+    UpdateTipoPrecio,
+    DeleteTipoPrecio,
+    getByIdTipoPrecio
 } from "../../../js/apiEndpoints.js";
 import { confirmDelete } from "../../../js/confirm.js";
 import { deleteData, getData, postData, putData } from "../../../js/apiService.js";
@@ -584,4 +589,161 @@ await listFamilias();
 await listCategorias();
 await listMarcas();
 await listUbicaciones();
-hideLoader(); 
+hideLoader();
+
+/* ============================ TIPO PRECIO ============================ */
+let modoTipoPrecio = 'INS';
+let tipoPrecioId = 0;
+const btnAgregarTipoPrecio = $("btnAgregarTipoPrecio");
+
+async function listTipoPrecioT() {
+    const response = await postData(listTipoPrecio, { texto: "", limit: 0, offset: 0 });
+    if (response.success) {
+        renderTablehtmlTipoPrecio(response.objectsList || []);
+    }
+}
+listTipoPrecioT();
+
+function renderTablehtmlTipoPrecio(tipoPrecio) {
+    const tableBody = $("tipoPrecioTableBody");
+    tableBody.innerHTML = "";
+    if (tipoPrecio.length === 0) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="3">
+                    <div class="empty-state">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <h3>No se encontraron datos</h3>
+                        <p>Intenta ajustar los filtros de búsqueda</p>
+                    </div>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    tipoPrecio.forEach(item => {
+        const row = document.createElement("tr");
+        row.classList.add('sm');
+        row.innerHTML = `
+            <td data-label="ID">${item.tipid}</td>
+            <td data-label="Tipo Precio">${item.tipnom}</td>
+            <td data-label="Acciones">
+                <div class="action-buttons">
+                    ${item.tipid !== 1 ? `
+                    <button class="btn-icon" tipo-btn="editarTipoPrecio" data-id="${item.tipid}" title="Editar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-principal)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-pen-icon lucide-square-pen"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>
+                    </button>
+                    <button class="btn-icon" tipo-btn="eliminarTipoPrecio" data-id="${item.tipid}" title="Eliminar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-principal)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash-icon lucide-trash"><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>` : `<div class="action-buttons"><span class="tag tag-success" style="padding: 8px;">Predeterminada</span></div>`}
+                </div>
+            </td>
+        `;
+        tableBody.appendChild(row);
+    });
+
+    document.querySelectorAll('[tipo-btn="eliminarTipoPrecio"]').forEach(boton => {
+        boton.addEventListener('click', () => {
+            const id = boton.dataset.id;
+            confirmDelete({
+                texto: `¿Está seguro de que desea eliminar el registro?`,
+                onEliminar: () => eliminarTipoPrecio(id)
+            });
+        });
+    });
+
+    document.querySelectorAll('[tipo-btn="editarTipoPrecio"]').forEach(boton => {
+        boton.addEventListener('click', () => {
+            const id = boton.dataset.id;
+            modoTipoPrecio = 'UPD';
+            btnAgregarTipoPrecio.innerHTML = `<i class="fa-regular fa-pen-to-square"></i> Modificar`;
+            fgetByIdTipoPrecio(id);
+        });
+    });
+}
+
+function StringDataTipoPrecio() {
+    return {
+        tipid: tipoPrecioId,
+        tipnom: $("tipnom").value.trim(),
+    };
+}
+
+function limpiarTipoPrecio() {
+    tipoPrecioId = 0;
+    modoTipoPrecio = "INS";
+    $("TipoPrecioForm").reset();
+    btnAgregarTipoPrecio.innerHTML = `<i class="fa-solid fa-plus"></i> Agregar`;
+    dataRequiredClear();
+    setTimeout(() => {
+        $("tipnom").focus();
+    }, 100);
+}
+
+btnAgregarTipoPrecio.addEventListener("click", function() {
+    if (!validarCampos($("TipoPrecioForm"))) {
+        return;
+    }
+    if (modoTipoPrecio === "INS") {
+        insertTipoPrecio();
+    } else {
+        updateTipoPrecio();
+    }
+});
+
+btnAgregarTipoPrecio.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        btnAgregarTipoPrecio.click();
+    }
+});
+
+async function insertTipoPrecio() {
+    try {
+        const response = await postData(InsertTipoPrecio, StringDataTipoPrecio(), "TipoPrecio");
+        if (response.success) {
+            listTipoPrecioT();
+            limpiarTipoPrecio();
+            showSuccessToast("Registrado", "TipoPrecio registrado con éxito", 2000);
+        }
+    } catch (error) {
+        console.error("Error en insertTipoPrecio:", error);
+    }
+}
+
+async function updateTipoPrecio() {
+    try {
+        const response = await putData(UpdateTipoPrecio, StringDataTipoPrecio(), "TipoPrecio");
+        if (response.success) {
+            listTipoPrecioT();
+            limpiarTipoPrecio();
+            showSuccessToast("Modificado", "TipoPrecio modificada con éxito", 2000);
+        }
+    } catch (error) {
+        console.error("Error en updateTipoPrecio:", error);
+    }
+}
+
+async function fgetByIdTipoPrecio(id) {
+    try {
+        const response = await getData(`${getByIdTipoPrecio}?id=${id}`);
+        if (response.success) {
+            const tipoPrecio = response.data;
+            setVal("tipnom", tipoPrecio.tipnom);
+            tipoPrecioId = tipoPrecio.tipid;
+        }
+    } catch (error) {
+        console.error("Error en getByidTipoPrecio:", error);
+    }
+}
+
+async function eliminarTipoPrecio(id) {
+    try {
+        const response = await deleteData(`${DeleteTipoPrecio}?id=${id}`, "TipoPrecio");
+        if (response.success) {
+            listTipoPrecioT();
+            showSuccessToast("Eliminado", "TipoPrecio eliminado con éxito", 2000);
+        }
+    } catch (error) {
+        console.error("Error en eliminarTipoPrecio:", error);
+    }
+}
