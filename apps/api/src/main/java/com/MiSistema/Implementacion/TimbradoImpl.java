@@ -8,6 +8,7 @@ import com.MiSistema.ModelsDto.Filter.DefaultFilter;
 import com.MiSistema.Services.TimbradoService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -99,13 +100,21 @@ public class TimbradoImpl implements TimbradoService {
 
     @Override
     public ResponseEntity<DefaultResponse<Timbrado>> update(Timbrado timbrado) {
-        try (Connection conn = dsManager.getDataSource();
-             PreparedStatement stmt = conn.prepareStatement("UPDATE public.timbrado SET " +
+        try (Connection conn = dsManager.getDataSource()) {
+            // Un timbrado que ya emitió comprobantes es inmutable: cambiar tipo/número/estab/punto/
+            // modalidad/rango dejaría inconsistentes los comprobantes legales ya emitidos. Si tiene un
+            // error, se desactiva y se carga uno nuevo.
+            if (tieneComprobantes(conn, timbrado.getTimid())) {
+                return ResponseBuilder.error(
+                        "No se puede modificar un timbrado que ya emitió comprobantes. " +
+                        "Si tiene un error, desactivalo y cargá uno nuevo.", HttpStatus.BAD_REQUEST);
+            }
+            try (PreparedStatement stmt = conn.prepareStatement("UPDATE public.timbrado SET " +
                      "timtipdoc=?, timnumero=?, timmodalid=?, timfecini=?, timfecvto=?, " +
                      "timestab=?, timpunexp=?, " +
                      "timnrodesde=?, timnrohasta=?, timnroactual=? " +
                      "WHERE timid=?;")
-        ) {
+            ) {
             stmt.setString(1, timbrado.getTimtipdoc());
             stmt.setString(2, timbrado.getTimnumero());
             stmt.setString(3, timbrado.getTimmodalid() != null ? timbrado.getTimmodalid() : "P");
@@ -130,20 +139,35 @@ public class TimbradoImpl implements TimbradoService {
             stmt.execute();
 
             return ResponseBuilder.ok(timbrado);
+            }
         } catch (SQLException e) {
             log.error("SQLException: ", e);
             throw new RuntimeException(e);
         }
     }
 
+    /** ¿El timbrado ya emitió al menos un comprobante (documento)? Lo vuelve inmutable. */
+    private boolean tieneComprobantes(Connection conn, long timid) throws SQLException {
+        try (PreparedStatement st = conn.prepareStatement(
+                "SELECT 1 FROM public.documento WHERE doctimbrado = ? LIMIT 1")) {
+            st.setLong(1, timid);
+            try (ResultSet rs = st.executeQuery()) { return rs.next(); }
+        }
+    }
+
     @Override
     public ResponseEntity<DefaultResponse<Timbrado>> delete(long id) {
-        try (Connection conn = dsManager.getDataSource();
-             PreparedStatement stmt = conn.prepareStatement("DELETE FROM public.timbrado WHERE timid=?;")
-        ) {
-            stmt.setLong(1, id);
-            stmt.execute();
-            return ResponseBuilder.ok(null);
+        try (Connection conn = dsManager.getDataSource()) {
+            if (tieneComprobantes(conn, id)) {
+                return ResponseBuilder.error(
+                        "No se puede eliminar un timbrado que ya emitió comprobantes. Desactivalo en su lugar.",
+                        HttpStatus.BAD_REQUEST);
+            }
+            try (PreparedStatement stmt = conn.prepareStatement("DELETE FROM public.timbrado WHERE timid=?;")) {
+                stmt.setLong(1, id);
+                stmt.execute();
+                return ResponseBuilder.ok(null);
+            }
         } catch (SQLException e) {
             log.error("SQLException: ", e);
             throw new RuntimeException(e);
