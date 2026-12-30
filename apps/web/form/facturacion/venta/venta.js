@@ -521,8 +521,15 @@ function construirCabeceraTotales(detalleDocumento) {
 }
 
 function construirDatosClienteDocumento() {
-    const rucCliente = String(selectedClienteActual?.ruc || $("clienteRuc").value || "").trim();
-    const nombreCliente = String(selectedClienteActual?.nombre || $("clienteNombre").value || "").trim();
+    let rucCliente = String(selectedClienteActual?.ruc || $("clienteRuc").value || "").trim();
+    let nombreCliente = String(selectedClienteActual?.nombre || $("clienteNombre").value || "").trim();
+
+    // Sin cliente cargado → venta casual al cliente "Sin Nombre" (RUC fijo "0").
+    // El backend (resolverClienteId) liga ese RUC al cliente sembrado "Sin Nombre".
+    if (!rucCliente && !nombreCliente) {
+        rucCliente = "0";
+        nombreCliente = "Sin Nombre";
+    }
 
     return {
         doccliid: Number(selectedClienteActual?.id || 0),
