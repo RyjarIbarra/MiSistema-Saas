@@ -114,11 +114,16 @@ function aplicarClienteSeleccionado(cliente) {
         ruc: cliente.ruc || "",
         nombre: cliente.nombre || "",
         tipoPrecio: Number(cliente.tipoPrecio || 0) || null,
+        clicredito: !!(cliente.raw?.clicredito),
         raw: cliente.raw || null
     };
 
     $("clienteRuc").value = selectedClienteActual.ruc === "0" ? "" : selectedClienteActual.ruc;
     $("clienteNombre").value = selectedClienteActual.nombre;
+
+    // Si el cliente normalmente compra a crédito, la condición arranca en CRÉDITO (el usuario
+    // puede cambiarla igual antes de emitir).
+    $("condicion").value = selectedClienteActual.clicredito ? "CREDITO" : "CONTADO";
 
     if (selectedProductoActual?.id) {
         void actualizarPrecioProductoSeleccionado();
