@@ -435,6 +435,7 @@ function StringData() {
         clidir: $("direccion").value.trim(),
         climail: $("email").value.trim(),
         tipoprecio: $("tipoprec").value ? Number($("tipoprec").value) : null,
+        clicredito: $("clicredito").checked,
         cliobs: $("observaciones").value.trim(),
         tipo_operacion: $("tipo_operacion").value,
         tipo_contribuyente: $("tipo_contribuyente").value,
@@ -528,7 +529,8 @@ export async function getById(id) {
             setVal("tipo_operacion", firstDefined(cliente.tipo_operacion, "1"));
             setVal("tipo_contribuyente", firstDefined(cliente.tipo_contribuyente, "1"));
             setVal("tipoprec", cliente.tipoprecio ?? "");
-            setVal("email", cliente.climail);   
+            $("clicredito").checked = !!cliente.clicredito;
+            setVal("email", cliente.climail);
             setVal("observaciones", cliente.cliobs);
             const paisCodigo = firstDefined(cliente.pais_codigo, cliente.clipais, cliente.clipaicod, PAIS_DEFAULT);
             renderPaisOptions(paisCodigo);

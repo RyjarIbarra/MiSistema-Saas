@@ -18,6 +18,7 @@ public class Cliente {
     private String climail;
     private String clidir;
     private Integer tipoprecio;
+    private boolean clicredito;   // el cliente normalmente compra a crédito (default de condición en venta)
     private LocalDateTime clifec;
     private String cliobs;
 

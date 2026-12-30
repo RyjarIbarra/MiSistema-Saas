@@ -81,8 +81,8 @@ public class ClienteImpl implements ClienteService {
                      "pais_codigo, pais_descripcion, pais_prefijo, " +
                      "departamento_codigo, departamento_descripcion, " +
                      "distrito_codigo, distrito_descripcion, " +
-                     "ciudad_codigo, ciudad_descripcion, naturaleza_receptor) " +
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+                     "ciudad_codigo, ciudad_descripcion, naturaleza_receptor, clicredito) " +
+                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
                      PreparedStatement.RETURN_GENERATED_KEYS)
         ) {
             bindCliente(stmt, cliente);
@@ -109,7 +109,7 @@ public class ClienteImpl implements ClienteService {
                      "pais_codigo=?, pais_descripcion=?, pais_prefijo=?, " +
                      "departamento_codigo=?, departamento_descripcion=?, " +
                      "distrito_codigo=?, distrito_descripcion=?, " +
-                     "ciudad_codigo=?, ciudad_descripcion=?, naturaleza_receptor=? " +
+                     "ciudad_codigo=?, ciudad_descripcion=?, naturaleza_receptor=?, clicredito=? " +
                      "WHERE cliid=?;")
         ) {
             int idx = bindCliente(stmt, cliente);
@@ -168,7 +168,7 @@ public class ClienteImpl implements ClienteService {
         }
     }
 
-    // Vincula las 20 columnas de INSERT/UPDATE en orden y devuelve el siguiente índice libre.
+    // Vincula las 21 columnas de INSERT/UPDATE en orden y devuelve el siguiente índice libre.
     private int bindCliente(PreparedStatement stmt, Cliente c) throws SQLException {
         int i = 1;
         stmt.setString(i++, c.getCliruc());
@@ -191,6 +191,7 @@ public class ClienteImpl implements ClienteService {
         stmt.setObject(i++, c.getCiudad_codigo());
         stmt.setString(i++, c.getCiudad_descripcion());
         stmt.setObject(i++, c.getNaturaleza_receptor());
+        stmt.setBoolean(i++, c.isClicredito());
         return i;
     }
 
@@ -204,6 +205,7 @@ public class ClienteImpl implements ClienteService {
         c.setClimail(rs.getString("climail"));
         c.setClidir(rs.getString("clidir"));
         c.setTipoprecio((Integer) rs.getObject("tipoprecio"));
+        c.setClicredito(rs.getBoolean("clicredito"));
         c.setCliobs(rs.getString("cliobs"));
         Timestamp clifec = rs.getTimestamp("clifec");
         c.setClifec(clifec != null ? clifec.toLocalDateTime() : null);
