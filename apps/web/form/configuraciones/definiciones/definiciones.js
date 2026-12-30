@@ -695,7 +695,7 @@ async function renderTablehtmlCaja(cajas) {
     if (cajas.length === 0) {
         tableBody.innerHTML = `
             <tr>
-                <td colspan="7">
+                <td colspan="6">
                     <div class="empty-state">
                         <i class="fa-solid fa-triangle-exclamation"></i>
                         <h3>No se encontraron datos</h3>
@@ -714,10 +714,9 @@ async function renderTablehtmlCaja(cajas) {
         const row = document.createElement("tr");
         row.classList.add('sm');
         row.innerHTML = `
-            <td data-label="Suc. / Punto">${sucest && puntoexp ? `${sucest}-${puntoexp}` : ""}</td>
             <td data-label="Sucursal">${obtenerNombreSucursalCaja(item)}</td>
-            <td data-label="Caja">${item.cajnombre}</td>
-            <td data-label="Punto Exp.">${item.cajpuntoexp}</td>
+            <td data-label="Denominación">${item.cajnombre}</td>
+            <td data-label="Suc. / Punto">${sucest && puntoexp ? `${sucest}-${puntoexp}` : ""}</td>
             <td data-label="Usuario">${item.cajUsuarioId != null ? (usuariosCajaPorId.get(String(item.cajUsuarioId)) || `#${item.cajUsuarioId}`) : "—"}</td>
             <td data-label="Estado">
                 <label class="switch">
