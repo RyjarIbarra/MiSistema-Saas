@@ -105,6 +105,37 @@
       </div>
     </div>
 
+    <div id="anularModal" class="modal">
+      <div class="modal-content" style="max-width: 460px">
+        <div class="modal-header">
+          <div class="modal-header-title">
+            <h2 class="tituloform">Anular factura</h2>
+          </div>
+          <button type="button" id="anularClose" class="modal-close">×</button>
+        </div>
+        <div class="modal-body">
+          <label for="anularMotivo" class="form-label">Motivo de anulación *</label>
+          <select id="anularMotivo" class="form-select input-estilizado">
+            <option value="">Seleccionar motivo...</option>
+            <option value="Error en la carga de datos">Error en la carga de datos</option>
+            <option value="Error en el importe o precio">Error en el importe o precio</option>
+            <option value="Comprobante duplicado">Comprobante duplicado</option>
+            <option value="Devolución de mercadería">Devolución de mercadería</option>
+            <option value="Anulación a pedido del cliente">Anulación a pedido del cliente</option>
+            <option value="Datos incorrectos del cliente">Datos incorrectos del cliente</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="anularCancel" class="btn btn-secondary">
+            Cancelar
+          </button>
+          <button type="button" id="anularConfirm" class="btn btn-primary">
+            Anular factura
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script type="module" src="./lista.js"></script>
   </body>
 </html>

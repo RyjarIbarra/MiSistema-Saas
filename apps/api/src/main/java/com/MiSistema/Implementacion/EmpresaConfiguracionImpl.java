@@ -200,6 +200,15 @@ public class EmpresaConfiguracionImpl implements EmpresaConfiguracionService {
         return null;
     }
 
+    @Override
+    public boolean esFacturadorElectronico(Connection conn) throws SQLException {
+        try (PreparedStatement stmt = conn.prepareStatement(
+                "SELECT es_facturador_electronico FROM public.empresa_configuracion ORDER BY id LIMIT 1");
+             ResultSet rs = stmt.executeQuery()) {
+            return rs.next() && rs.getBoolean("es_facturador_electronico");
+        }
+    }
+
     // ---------- Actividades económicas (hijas) ----------
 
     private void insertActividades(Connection conn, List<EmpresaActividadEconomica> actividades) throws SQLException {

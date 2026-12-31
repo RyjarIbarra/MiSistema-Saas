@@ -1,6 +1,7 @@
-import { listDocumento, kudePdf } from "../../../js/apiEndpoints.js";
-import { postData, postBinaryData } from "../../../js/apiService.js";
-import { Enter, calcularFilasVisibles, formatearFecha, importeFormato } from "../../../js/utilidades.js";
+import { listDocumento, kudePdf, anularDocumento } from "../../../js/apiEndpoints.js";
+import { postData, postBinaryData, putData } from "../../../js/apiService.js";
+import { Enter, calcularFilasVisibles, formatearFecha, importeFormato, ICON_ANULAR } from "../../../js/utilidades.js";
+import { showSuccessToast, showWarningToast } from "../../../js/toast.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -70,7 +71,7 @@ function renderTable(data) {
             <td data-label="Tipo">${factura.tipodoc || ""}</td>
             <td data-label="Comprobante">${factura.comprobante || ""}</td>
             <td data-label="Timbrado">${factura.timbrado || ""}</td>
-            <td data-label="RUC/CI">${factura.ruc || ""}</td>
+            <td data-label="RUC/CI">${factura.ruc === "0" ? "-" : (factura.ruc || "")}</td>
             <td data-label="Cliente">${factura.cliente || ""}</td>
             <td data-label="Condición">${condicionTexto(factura.condicion)}</td>
             <td data-label="Moneda">${factura.moneda || "PYG"}</td>
@@ -81,6 +82,8 @@ function renderTable(data) {
                     <button type="button" class="btn-icon btn-kude" data-docid="${factura.docid}" title="Imprimir KuDE">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-principal)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-printer"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
                     </button>
+                    ${factura.estado === "ANULADO" ? "" : `
+                    <button type="button" class="btn-icon btn-anular" data-docid="${factura.docid}" title="Anular factura" style="color:#dc2626;">${ICON_ANULAR}</button>`}
                 </div>
             </td>
         `;
@@ -253,12 +256,59 @@ async function imprimirKude(docid) {
 
 let searchTimeout = null;
 
+let anularDocId = 0;
+
+function abrirModalAnular(docid) {
+    anularDocId = Number(docid);
+    $("anularMotivo").value = "";
+    $("anularModal").classList.add("active");
+    setTimeout(() => $("anularMotivo").focus(), 100);
+}
+
+function cerrarModalAnular() {
+    $("anularModal").classList.remove("active");
+    anularDocId = 0;
+}
+
+async function confirmarAnular() {
+    const motivo = $("anularMotivo").value.trim();
+    if (!motivo) {
+        showWarningToast("Motivo requerido", "Ingresá el motivo de la anulación.", 2500);
+        return;
+    }
+    if (!anularDocId) return;
+    try {
+        const r = await putData(`${anularDocumento}?id=${anularDocId}&motivo=${encodeURIComponent(motivo)}`, {}, "Factura");
+        if (r.success) {
+            cerrarModalAnular();
+            showSuccessToast("Anulada", "La factura fue anulada.", 2500);
+            await loadBatch(currentBatch);
+            renderPage(currentPage);
+        }
+    } catch (error) {
+        // El mensaje de la guarda (cobros / factura electrónica) ya lo muestra manejarErrorAPI.
+        console.error("Error al anular la factura:", error);
+    }
+}
+
 function bindEvents() {
     $("tablaFacturas").addEventListener("click", (event) => {
-        const btn = event.target.closest(".btn-kude");
-        if (btn) {
-            void imprimirKude(btn.dataset.docid);
+        const btnKude = event.target.closest(".btn-kude");
+        if (btnKude) {
+            void imprimirKude(btnKude.dataset.docid);
+            return;
         }
+        const btnAnular = event.target.closest(".btn-anular");
+        if (btnAnular) {
+            abrirModalAnular(btnAnular.dataset.docid);
+        }
+    });
+
+    $("anularClose").addEventListener("click", cerrarModalAnular);
+    $("anularCancel").addEventListener("click", cerrarModalAnular);
+    $("anularConfirm").addEventListener("click", () => void confirmarAnular());
+    window.addEventListener("click", (event) => {
+        if (event.target === $("anularModal")) cerrarModalAnular();
     });
 
     $("searchInput").addEventListener("input", () => {

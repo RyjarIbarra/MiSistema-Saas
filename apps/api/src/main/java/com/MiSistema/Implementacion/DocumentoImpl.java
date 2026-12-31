@@ -274,6 +274,23 @@ public class DocumentoImpl implements DocumentoService {
                 }
             }
 
+            // Facturación electrónica: la anulación debe pasar por el proceso de cancelación/anulación
+            // de SIFEN (aún no implementado), no por la anulación interna.
+            if (empresaConfiguracionService.esFacturadorElectronico(conn)) {
+                rollback(conn);
+                return ResponseBuilder.error("La empresa emite facturas electrónicas: la anulación debe " +
+                        "realizarse por el proceso de cancelación/anulación de SIFEN (todavía no disponible).",
+                        HttpStatus.BAD_REQUEST);
+            }
+
+            // Crédito con cobros: si alguna cuota ya recibió un cobro (saldo < monto) no se puede anular
+            // la factura; primero hay que eliminar los cobros desde el módulo de Cobros.
+            if (tieneCobros(conn, id)) {
+                rollback(conn);
+                return ResponseBuilder.error("La factura ya tiene cobros registrados. Antes de anularla, " +
+                        "eliminá los cobros asociados desde el módulo de Cobros.", HttpStatus.BAD_REQUEST);
+            }
+
             // Revierte el stock que movió la venta (si movió), en la misma transacción.
             revertirStockVenta(conn, id);
 
@@ -303,6 +320,16 @@ public class DocumentoImpl implements DocumentoService {
             return ResponseBuilder.error("No se pudo anular el documento: " + e.getMessage(), HttpStatus.BAD_REQUEST);
         } finally {
             close(conn);
+        }
+    }
+
+    /** ¿La factura ya recibió algún cobro? (alguna cuota con saldo &lt; monto y no anulada). */
+    private boolean tieneCobros(Connection conn, long docid) throws SQLException {
+        try (PreparedStatement st = conn.prepareStatement(
+                "SELECT 1 FROM public.documento_cuota " +
+                "WHERE dcudocid = ? AND dcuestado <> 'ANULADA' AND dcusaldo < dcumonto LIMIT 1")) {
+            st.setLong(1, docid);
+            try (ResultSet rs = st.executeQuery()) { return rs.next(); }
         }
     }
 

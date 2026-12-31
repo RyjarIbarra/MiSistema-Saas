@@ -13,4 +13,7 @@ public interface EmpresaConfiguracionService extends DefaultService<EmpresaConfi
      * (la venta debe usar el depósito elegido en pantalla). Participa de la transacción del llamador.
      */
     Long depositoVentaDefault(Connection conn) throws SQLException;
+
+    /** ¿La empresa emite facturas electrónicas? (empresa_configuracion.es_facturador_electronico) */
+    boolean esFacturadorElectronico(Connection conn) throws SQLException;
 }
