@@ -47,8 +47,15 @@
                 </table>
             </div>
 
-            <div class="pagination">
-                <div id="pageinfo" class="pagination-info">Mostrando 0 de 0 registros</div>
+            <div class="pagination pagination-productos">
+                <div class="pagination-total" id="pageinfo">Total registros 0</div>
+                <div class="pagination-buttons pagination-buttons-productos">
+                    <button type="button" id="histPrimero" class="pagination-nav" aria-label="Primera página"><i class="fa-solid fa-angles-left"></i></button>
+                    <button type="button" id="histAnterior" class="pagination-nav" aria-label="Página anterior"><i class="fa-solid fa-angle-left"></i></button>
+                    <div id="histPaginationPages" class="pagination-pages"></div>
+                    <button type="button" id="histSiguiente" class="pagination-nav" aria-label="Página siguiente"><i class="fa-solid fa-angle-right"></i></button>
+                    <button type="button" id="histUltimo" class="pagination-nav" aria-label="Última página"><i class="fa-solid fa-angles-right"></i></button>
+                </div>
             </div>
         </div>
     </div>

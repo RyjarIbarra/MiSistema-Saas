@@ -14,6 +14,7 @@ import com.MiSistema.ModelsDto.DefaultResponse;
 import com.MiSistema.ModelsDto.Documento.CuotaPendienteDto;
 import com.MiSistema.ModelsDto.Documento.DocumentoListDto;
 import com.MiSistema.ModelsDto.Filter.DefaultFilter;
+import com.MiSistema.Services.Audit_LogService;
 import com.MiSistema.Services.ChequeTerceroService;
 import com.MiSistema.Services.ClienteService;
 import com.MiSistema.Services.DocumentoService;
@@ -58,6 +59,8 @@ public class DocumentoImpl implements DocumentoService {
     private final MovimientoBancarioService movimientoBancarioService;
     private final ChequeTerceroService chequeTerceroService;
     private final EfectivoService efectivoService;
+    // Historial del sistema: registra la emisión/anulación de la factura (misma transacción).
+    private final Audit_LogService auditLogService;
 
     // ---------- LIST ----------
 
@@ -228,6 +231,12 @@ public class DocumentoImpl implements DocumentoService {
                 pedidoService.marcarFacturado(conn, documento.getDocpedid(), docid);
             }
 
+            // 7. Historial: registrar la emisión (docnrocompleto es GENERATED, se lee tras el insert).
+            String nroEmi = leerNroComprobante(conn, docid);
+            auditLogService.registrar(conn, "EMITIR", "FACTURA", docid, "Facturación",
+                    "Factura " + nroEmi + " · " + (documento.getDoclirazon() != null ? documento.getDoclirazon() : "") +
+                    " · " + documento.getDocmoneda() + " " + documento.getDoctotal());
+
             conn.commit();
 
             // 5. Recargar completo (incluye docnrocompleto GENERATED, doccreated, docupdated)
@@ -312,6 +321,10 @@ public class DocumentoImpl implements DocumentoService {
                 stmtCuo.execute();
             }
 
+            // Historial: registrar la anulación (dentro de la transacción).
+            auditLogService.registrar(conn, "ANULAR", "FACTURA", id, "Facturación",
+                    "Anulación " + leerNroComprobante(conn, id) + " · Motivo: " + motivo);
+
             conn.commit();
             return ResponseBuilder.ok("Documento anulado correctamente.");
         } catch (SQLException e) {
@@ -320,6 +333,15 @@ public class DocumentoImpl implements DocumentoService {
             return ResponseBuilder.error("No se pudo anular el documento: " + e.getMessage(), HttpStatus.BAD_REQUEST);
         } finally {
             close(conn);
+        }
+    }
+
+    /** Nº de comprobante completo (GENERATED) del documento, para el historial. */
+    private String leerNroComprobante(Connection conn, long docid) throws SQLException {
+        try (PreparedStatement st = conn.prepareStatement(
+                "SELECT docnrocompleto FROM public.documento WHERE docid = ?")) {
+            st.setLong(1, docid);
+            try (ResultSet rs = st.executeQuery()) { return rs.next() ? rs.getString("docnrocompleto") : String.valueOf(docid); }
         }
     }
 

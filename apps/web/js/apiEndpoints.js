@@ -282,6 +282,8 @@ export const InsertUsuario = `${usuario}insert`;
 export const UpdateUsuario = `${usuario}update`;
 export const DeleteUsuario = `${usuario}delete`;
 
+export const listAudit = `audit/list`;
+
 const access = `access/`;
 export const listAccess = `${access}list`;
 export const getByIdAccess = `${access}getById`;

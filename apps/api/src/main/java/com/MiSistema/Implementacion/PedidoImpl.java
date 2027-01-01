@@ -6,6 +6,7 @@ import com.MiSistema.Modelos.Pedido;
 import com.MiSistema.Modelos.PedidoDetalle;
 import com.MiSistema.ModelsDto.Banco.ChequeFiltro;
 import com.MiSistema.ModelsDto.DefaultResponse;
+import com.MiSistema.Services.Audit_LogService;
 import com.MiSistema.Services.ClienteService;
 import com.MiSistema.Services.PedidoService;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,8 @@ public class PedidoImpl implements PedidoService {
     private final DataSourceManager dsManager;
     // El alta/resolución de clientes vive en su propio dominio (ClienteImpl), se usa por inyección.
     private final ClienteService clienteService;
+    // Historial del sistema: registra alta/edición/anulación/eliminación del pedido (misma transacción).
+    private final Audit_LogService auditLogService;
 
     private static final String SELECT_BASE =
             "SELECT p.*, d.docnrocompleto " +
@@ -117,6 +120,8 @@ public class PedidoImpl implements PedidoService {
             p.setPedid(pedid);
             insertarDetalle(conn, pedid, p.getDetalle());
 
+            auditLogService.registrar(conn, "CREAR", "PEDIDO", pedid, "Pedidos", rotuloPedido(conn, pedid));
+
             conn.commit();
             return ResponseBuilder.ok(cargar(conn, pedid));
         } catch (SQLException e) {
@@ -170,6 +175,8 @@ public class PedidoImpl implements PedidoService {
             }
             insertarDetalle(conn, p.getPedid(), p.getDetalle());
 
+            auditLogService.registrar(conn, "MODIFICAR", "PEDIDO", p.getPedid(), "Pedidos", rotuloPedido(conn, p.getPedid()));
+
             conn.commit();
             return ResponseBuilder.ok(cargar(conn, p.getPedid()));
         } catch (SQLException e) {
@@ -208,6 +215,8 @@ public class PedidoImpl implements PedidoService {
                 st.setLong(3, id);
                 st.executeUpdate();
             }
+            auditLogService.registrar(conn, "ANULAR", "PEDIDO", id, "Pedidos",
+                    rotuloPedido(conn, id) + " · Motivo: " + (motivo != null ? motivo : ""));
             conn.commit();
             return ResponseBuilder.ok("Pedido anulado.");
         } catch (SQLException e) {
@@ -238,10 +247,14 @@ public class PedidoImpl implements PedidoService {
             }
             if (!"PENDIENTE".equals(estado)) { conn.rollback(); return ResponseBuilder.error("Solo se puede eliminar un pedido pendiente."); }
 
+            // El rótulo se arma antes del DELETE (después la fila ya no existe).
+            String rotulo = rotuloPedido(conn, id);
+
             try (PreparedStatement st = conn.prepareStatement("DELETE FROM public.pedido WHERE pedid = ?")) {
                 st.setLong(1, id);
                 st.executeUpdate();
             }
+            auditLogService.registrar(conn, "ELIMINAR", "PEDIDO", id, "Pedidos", rotulo);
             conn.commit();
             return ResponseBuilder.ok("Pedido eliminado.");
         } catch (SQLException e) {
@@ -378,6 +391,21 @@ public class PedidoImpl implements PedidoService {
         stmt.setDouble(i++, p.getPedtotal());
         stmt.setString(i++, p.getPedobserva());
         return i;
+    }
+
+    /** Rótulo legible del pedido para el historial: "Pedido Nº/ejercicio · Cliente · moneda total". */
+    private String rotuloPedido(Connection conn, long pedid) throws SQLException {
+        try (PreparedStatement st = conn.prepareStatement(
+                "SELECT pednumero, pedejercicio, pedlirazon, pedmoneda, pedtotal FROM public.pedido WHERE pedid = ?")) {
+            st.setLong(1, pedid);
+            try (ResultSet rs = st.executeQuery()) {
+                if (!rs.next()) return "Pedido #" + pedid;
+                String razon = rs.getString("pedlirazon");
+                return "Pedido " + rs.getInt("pednumero") + "/" + rs.getInt("pedejercicio") +
+                        " · " + (razon != null ? razon : "") +
+                        " · " + rs.getString("pedmoneda") + " " + rs.getBigDecimal("pedtotal");
+            }
+        }
     }
 
     private void insertarDetalle(Connection conn, long pedid, List<PedidoDetalle> detalle) throws SQLException {

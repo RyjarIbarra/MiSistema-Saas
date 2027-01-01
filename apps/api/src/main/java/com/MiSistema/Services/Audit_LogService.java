@@ -1,14 +1,23 @@
 package com.MiSistema.Services;
 
-import com.MiSistema.Modelos.Audit_Log;
+import com.MiSistema.ModelsDto.Audit.AuditLogDto;
 import com.MiSistema.ModelsDto.DefaultResponse;
 import com.MiSistema.ModelsDto.Filter.DefaultFilter;
 import org.springframework.http.ResponseEntity;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 
 public interface Audit_LogService {
-    ResponseEntity<DefaultResponse<Audit_Log>> list(DefaultFilter defaultFilter);
-    ResponseEntity<DefaultResponse<Audit_Log>> getById(long id);
-    ResponseEntity<DefaultResponse<Audit_Log>> insert(Audit_Log t, Connection conn);
+
+    /**
+     * Registra una acción en el historial (audit_log) dentro de la transacción del llamador.
+     * El usuario se toma del contexto de seguridad. {@code modulo} y {@code descripcion} se guardan
+     * en new_data para mostrarlos en la grilla del Historial.
+     */
+    void registrar(Connection conn, String accion, String entityType, Long entityId,
+                   String modulo, String descripcion) throws SQLException;
+
+    /** Lista del historial para la grilla (más reciente primero). */
+    ResponseEntity<DefaultResponse<AuditLogDto>> list(DefaultFilter filtro);
 }
