@@ -13,4 +13,5 @@ public class Caja {
     private String cajnombre;
     private boolean cajactivo;
     private Integer cajUsuarioId; // usuario asignado (LicenciasMS.usuarios.id_usuario); 1 usuario ↔ 1 caja
+    private String cajTipdocDef;  // tipo de documento por defecto en la venta (FK tipo_documento; opcional)
 }

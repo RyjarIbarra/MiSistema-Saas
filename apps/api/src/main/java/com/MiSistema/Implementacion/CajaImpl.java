@@ -98,13 +98,14 @@ public class CajaImpl implements CajaService {
         if (limite != null) return ResponseBuilder.error(limite);
         try (Connection conn = dsManager.getDataSource();
              PreparedStatement stmt = conn.prepareStatement("INSERT INTO public.caja(" +
-                     "cajsucest, cajpuntoexp, cajnombre, cajactivo, caj_usuario_id) VALUES (?, ?, ?, ?, ?);")
+                     "cajsucest, cajpuntoexp, cajnombre, cajactivo, caj_usuario_id, caj_tipdoc_def) VALUES (?, ?, ?, ?, ?, ?);")
         ) {
             stmt.setString(1, caja.getCajsucest());
             stmt.setString(2, caja.getCajpuntoexp());
             stmt.setString(3, caja.getCajnombre());
             stmt.setBoolean(4, caja.isCajactivo());
             stmt.setObject(5, caja.getCajUsuarioId());
+            stmt.setString(6, blankToNull(caja.getCajTipdocDef()));
             stmt.execute();
             return ResponseBuilder.ok(caja);
         } catch (SQLException e) {
@@ -118,13 +119,14 @@ public class CajaImpl implements CajaService {
     public ResponseEntity<DefaultResponse<Caja>> update(Caja caja) {
         try (Connection conn = dsManager.getDataSource();
              PreparedStatement stmt = conn.prepareStatement("UPDATE public.caja SET " +
-                     "cajnombre=?, cajactivo=?, caj_usuario_id=? WHERE cajsucest=? AND cajpuntoexp=?;")
+                     "cajnombre=?, cajactivo=?, caj_usuario_id=?, caj_tipdoc_def=? WHERE cajsucest=? AND cajpuntoexp=?;")
         ) {
             stmt.setString(1, caja.getCajnombre());
             stmt.setBoolean(2, caja.isCajactivo());
             stmt.setObject(3, caja.getCajUsuarioId());
-            stmt.setString(4, caja.getCajsucest());
-            stmt.setString(5, caja.getCajpuntoexp());
+            stmt.setString(4, blankToNull(caja.getCajTipdocDef()));
+            stmt.setString(5, caja.getCajsucest());
+            stmt.setString(6, caja.getCajpuntoexp());
             stmt.execute();
             return ResponseBuilder.ok(caja);
         } catch (SQLException e) {
@@ -225,6 +227,9 @@ public class CajaImpl implements CajaService {
         c.setCajnombre(rs.getString("cajnombre"));
         c.setCajactivo(rs.getBoolean("cajactivo"));
         c.setCajUsuarioId((Integer) rs.getObject("caj_usuario_id"));
+        c.setCajTipdocDef(rs.getString("caj_tipdoc_def"));
         return c;
     }
+
+    private static String blankToNull(String s) { return (s == null || s.isBlank()) ? null : s; }
 }

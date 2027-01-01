@@ -661,12 +661,19 @@ function cargarOptionsCajaSucursal(sucursales) {
 
 // Usuarios de la licencia (para asignar a una caja): mapa id→username + opciones del select.
 let usuariosCajaPorId = new Map();
+let tipoDocCajaPorCodigo = new Map();
 async function cargarOptionsCajaUsuario() {
     const resp = await postData(listUsuarios, { texto: "", limit: 1000, offset: 0 }, "Usuario");
     const usuarios = resp.success ? (resp.objectsList || []) : [];
     usuariosCajaPorId = new Map(usuarios.map((u) => [String(u.id_usuario), u.username]));
     $("cajusuario").innerHTML = '<option value="">Sin asignar</option>' +
         usuarios.map((u) => `<option value="${u.id_usuario}">${u.username}</option>`).join("");
+    // Documento por defecto de la caja (tipos de documento activos, como en el timbrado).
+    $("cajtipdoc").innerHTML = '<option value="">Sin asignar</option>' + await cargaOptionsTiposDocumento();
+    // Mapa código → descripción, para mostrar el documento en la grilla.
+    tipoDocCajaPorCodigo = new Map(
+        Array.from($("cajtipdoc").options).filter((o) => o.value).map((o) => [o.value, o.textContent])
+    );
 }
 
 async function listCajaT() {
@@ -695,7 +702,7 @@ async function renderTablehtmlCaja(cajas) {
     if (cajas.length === 0) {
         tableBody.innerHTML = `
             <tr>
-                <td colspan="6">
+                <td colspan="7">
                     <div class="empty-state">
                         <i class="fa-solid fa-triangle-exclamation"></i>
                         <h3>No se encontraron datos</h3>
@@ -718,6 +725,7 @@ async function renderTablehtmlCaja(cajas) {
             <td data-label="Denominación">${item.cajnombre}</td>
             <td data-label="Suc. / Punto">${sucest && puntoexp ? `${sucest}-${puntoexp}` : ""}</td>
             <td data-label="Usuario">${item.cajUsuarioId != null ? (usuariosCajaPorId.get(String(item.cajUsuarioId)) || `#${item.cajUsuarioId}`) : "—"}</td>
+            <td data-label="Doc. por defecto">${item.cajTipdocDef ? (tipoDocCajaPorCodigo.get(item.cajTipdocDef) || item.cajTipdocDef) : "—"}</td>
             <td data-label="Estado">
                 <label class="switch">
                     <input type="checkbox" data-pk="${cajaPk}" ${item.cajactivo ? 'checked' : ''}>
@@ -772,7 +780,8 @@ function StringDataCaja() {
         cajnombre: $("cajnombre").value.trim(),
         cajpuntoexp: $("cajpuntoexp").value.trim(),
         cajactivo: true,
-        cajUsuarioId: $("cajusuario").value ? Number($("cajusuario").value) : null
+        cajUsuarioId: $("cajusuario").value ? Number($("cajusuario").value) : null,
+        cajTipdocDef: $("cajtipdoc").value || null
     };
 }
 
@@ -848,6 +857,7 @@ async function getByIdCajaData(pk) {
             setVal("cajnombre", caja.cajnombre);
             setVal("cajpuntoexp", caja.cajpuntoexp);
             $("cajusuario").value = caja.cajUsuarioId != null ? String(caja.cajUsuarioId) : "";
+            $("cajtipdoc").value = caja.cajTipdocDef || "";
             cajaPkActual = {
                 sucest: caja.cajsucest,
                 puntoexp: caja.cajpuntoexp

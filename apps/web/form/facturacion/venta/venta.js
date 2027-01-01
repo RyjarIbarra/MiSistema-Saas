@@ -947,6 +947,13 @@ function aplicarCajaUsuario() {
     select.style.pointerEvents = "none";
     select.tabIndex = -1;
     select.title = `Caja asignada: ${cajaUsuario.cajnombre || ""} (${estab}-${cajaUsuario.cajpuntoexp})`;
+
+    // Documento por defecto de la caja: preselecciona el tipo de comprobante (editable).
+    const tipdoc = String(cajaUsuario.cajTipdocDef || "").trim();
+    const comp = $("comprobanteId");
+    if (tipdoc && Array.from(comp.options).some((o) => String(o.value) === tipdoc)) {
+        comp.value = tipdoc;
+    }
 }
 
 // Configuración operativa del depósito: si la empresa fuerza un depósito por defecto en venta,
